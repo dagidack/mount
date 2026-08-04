@@ -10,16 +10,16 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <!-- Phosphor Icons for sharp, technical iconography -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- Google Fonts: Inter for UI, Roboto Mono for technical accents -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Oxanium -->
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['Roboto Mono', 'monospace'],
+                        sans: ['Oxanium', 'sans-serif'],
+                        mono: ['Oxanium', 'monospace'],
                     },
                     colors: {
                         // Pure monochrome scale - strictly neutral
@@ -152,7 +152,7 @@
             100% { left: 100%; opacity: 0; transform: translateX(0); }
         }
         .animate-signal {
-            animation: signalMove 6s linear infinite; 
+            animation: signalMove 6s linear infinite; /* Очень медленное движение */
         }
     </style>
 </head>
@@ -162,25 +162,10 @@
     <nav id="navbar" class="fixed w-full z-50 transition-all duration-300 bg-transparent py-4">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center">
-               <!-- Logo -->
+                <!-- Logo -->
                 <div class="flex items-center gap-3">
-                    <svg class="h-10 w-auto" viewBox="0 0 384 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M67.2182 156.948L66.8552 253.152H1.88867L67.2182 156.948Z" fill="black"/>
-                        <path d="M75.9288 188.051L77.0176 253.152L115.126 212.283V127.291L98.7941 111.015V179.371L75.9288 188.051Z" fill="black"/>
-                        <path d="M152.872 230.005L123.474 253.152V82.2379L153.693 50.4967L152.872 230.005Z" fill="black"/>
-                        <path d="M225.461 253.152H161.946V219.517L194.248 194.923L225.461 222.049V253.152Z" fill="black"/>
-                        <path d="M194.248 156.948L161.946 204.327V94.7402L179.367 112.824L180.456 30.3627L213.847 2.15234V80.2734L194.248 99.0803V156.948Z" fill="black"/>
-                        <path d="M230.179 167.798L214.935 179.371V201.795L243.245 225.304V158.033L275.547 180.456V105.952L243.245 63.2748V119.334L234.534 125.121V70.8699L202.958 101.612V140.311L230.179 167.798Z" fill="black"/>
-                        <path d="M283.894 184.796V101.612L307.123 127.291V208.439L294.783 215.539V253.152H259.577V200.71L283.894 184.796Z" fill="black"/>
-                        <path d="M315.107 253.152V159.841L381.889 253.152H315.107Z" fill="black"/>
-                        <path d="M67.2182 156.948L66.8552 253.152H1.88867L67.2182 156.948Z" stroke="black" stroke-width="2"/>
-                        <path d="M75.9288 188.051L77.0176 253.152L115.126 212.283V127.291L98.7941 111.015V179.371L75.9288 188.051Z" stroke="black" stroke-width="2"/>
-                        <path d="M152.872 230.005L123.474 253.152V82.2379L153.693 50.4967L152.872 230.005Z" stroke="black" stroke-width="2"/>
-                        <path d="M225.461 253.152H161.946V219.517L194.248 194.923L225.461 222.049V253.152Z" stroke="black" stroke-width="2"/>
-                        <path d="M194.248 156.948L161.946 204.327V94.7402L179.367 112.824L180.456 30.3627L213.847 2.15234V80.2734L194.248 99.0803V156.948Z" stroke="black" stroke-width="2"/>
-                        <path d="M230.179 167.798L214.935 179.371V201.795L243.245 225.304V158.033L275.547 180.456V105.952L243.245 63.2748V119.334L234.534 125.121V70.8699L202.958 101.612V140.311L230.179 167.798Z" stroke="black" stroke-width="2"/>
-                        <path d="M283.894 184.796V101.612L307.123 127.291V208.439L294.783 215.539V253.152H259.577V200.71L283.894 184.796Z" stroke="black" stroke-width="2"/>
-                        <path d="M315.107 253.152V159.841L381.889 253.152H315.107Z" stroke="black" stroke-width="2"/>
+                    <svg viewBox="0 0 24 24" class="h-6 w-6 text-black fill-current" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 0L24 12L12 24L0 12L12 0Z" />
                     </svg>
                     <span class="font-bold text-xl tracking-widest uppercase text-black">STIJ</span>
                 </div>
@@ -271,7 +256,7 @@
                         <!-- Glowing Signals -->
                         <div class="absolute left-10 right-10 top-1/2 h-[2px] -translate-y-1/2 z-0 pointer-events-none">
                             <div class="absolute top-1/2 -translate-y-1/2 w-16 h-[2px] bg-gradient-to-r from-transparent via-black to-transparent shadow-[0_0_8px_1px_rgba(0,0,0,0.5)] animate-signal"></div>
-                
+                            <!-- Второй сигнал идущий следом -->
                             <div class="absolute top-1/2 -translate-y-1/2 w-16 h-[2px] bg-gradient-to-r from-transparent via-black to-transparent shadow-[0_0_8px_1px_rgba(0,0,0,0.5)] animate-signal" style="animation-delay: -3s;"></div>
                         </div>
 
@@ -319,6 +304,29 @@
                     The Optima software suite allows organizations to build custom workflows, manage sprawling datasets, and execute decisions with absolute security. It is not just software; it's a structural advantage.
                 </p>
             </div>
+            
+             <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <svg class="h-10 w-auto" viewBox="0 0 384 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M67.2182 156.948L66.8552 253.152H1.88867L67.2182 156.948Z" fill="black"/>
+                        <path d="M75.9288 188.051L77.0176 253.152L115.126 212.283V127.291L98.7941 111.015V179.371L75.9288 188.051Z" fill="black"/>
+                        <path d="M152.872 230.005L123.474 253.152V82.2379L153.693 50.4967L152.872 230.005Z" fill="black"/>
+                        <path d="M225.461 253.152H161.946V219.517L194.248 194.923L225.461 222.049V253.152Z" fill="black"/>
+                        <path d="M194.248 156.948L161.946 204.327V94.7402L179.367 112.824L180.456 30.3627L213.847 2.15234V80.2734L194.248 99.0803V156.948Z" fill="black"/>
+                        <path d="M230.179 167.798L214.935 179.371V201.795L243.245 225.304V158.033L275.547 180.456V105.952L243.245 63.2748V119.334L234.534 125.121V70.8699L202.958 101.612V140.311L230.179 167.798Z" fill="black"/>
+                        <path d="M283.894 184.796V101.612L307.123 127.291V208.439L294.783 215.539V253.152H259.577V200.71L283.894 184.796Z" fill="black"/>
+                        <path d="M315.107 253.152V159.841L381.889 253.152H315.107Z" fill="black"/>
+                        <path d="M67.2182 156.948L66.8552 253.152H1.88867L67.2182 156.948Z" stroke="black" stroke-width="2"/>
+                        <path d="M75.9288 188.051L77.0176 253.152L115.126 212.283V127.291L98.7941 111.015V179.371L75.9288 188.051Z" stroke="black" stroke-width="2"/>
+                        <path d="M152.872 230.005L123.474 253.152V82.2379L153.693 50.4967L152.872 230.005Z" stroke="black" stroke-width="2"/>
+                        <path d="M225.461 253.152H161.946V219.517L194.248 194.923L225.461 222.049V253.152Z" stroke="black" stroke-width="2"/>
+                        <path d="M194.248 156.948L161.946 204.327V94.7402L179.367 112.824L180.456 30.3627L213.847 2.15234V80.2734L194.248 99.0803V156.948Z" stroke="black" stroke-width="2"/>
+                        <path d="M230.179 167.798L214.935 179.371V201.795L243.245 225.304V158.033L275.547 180.456V105.952L243.245 63.2748V119.334L234.534 125.121V70.8699L202.958 101.612V140.311L230.179 167.798Z" stroke="black" stroke-width="2"/>
+                        <path d="M283.894 184.796V101.612L307.123 127.291V208.439L294.783 215.539V253.152H259.577V200.71L283.894 184.796Z" stroke="black" stroke-width="2"/>
+                        <path d="M315.107 253.152V159.841L381.889 253.152H315.107Z" stroke="black" stroke-width="2"/>
+                    </svg>
+                    <span class="font-bold text-xl tracking-widest uppercase text-black">STIJ</span>
+                </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Feature Card 1 -->
