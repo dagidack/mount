@@ -1,1 +1,1760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invoice Generator — EN / FI / SV / RU / UA</title>
+  <!-- Подключаем шрифты Space Grotesk и Inter для технического минимализма в духе референса -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2pdf.js для надежного экспорта инвойса в PDF с сохранением шрифтов и верстки -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            accent: {
+              DEFAULT: '#111111',
+              hover: '#27272a',
+              soft: '#f4f4f5',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Базовые стили и техническая точечно-сеточная подложка в духе референса */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #fafafa;
+      background-image:
+        radial-gradient(rgba(17, 17, 17, 0.09) 1px, transparent 1px),
+        linear-gradient(to right, rgba(17, 17, 17, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 17, 17, 0.025) 1px, transparent 1px);
+      background-size: 24px 24px, 96px 96px, 96px 96px;
+      color: #111111;
+    }
 
+    h1, h2, .font-display {
+      font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    /* Контейнер листа инвойса в пропорциях A4 со строгой технической рамкой */
+    .invoice-sheet {
+      width: 100%;
+      max-width: 794px;
+      min-height: 1122px;
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      box-shadow: 0 24px 60px -20px rgba(17, 17, 17, 0.12);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Тонкие разделительные линии в духе шаблона */
+    .hairline-b {
+      border-bottom: 1px solid #eceef2;
+    }
+    .hairline-r {
+      border-right: 1px solid #eceef2;
+    }
+    .accent-line {
+      border-bottom: 1.5px solid #5b36ff;
+    }
+
+    /* Стилизация кастомного скроллбара для панели настроек */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #71717a;
+    }
+
+    /* Оптимизация при печати через браузер */
+    @media print {
+      body {
+        background: #ffffff !important;
+        background-image: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+      }
+      .invoice-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: none !important;
+        min-height: auto !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-zinc-900 selection:text-white">
+  <!-- Контейнер всплывающих уведомлений (toast) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden transition-all duration-200 translate-y-2 opacity-0 pointer-events-none">
+    <div id="toastInner" class="px-4 py-3 rounded-sm border border-zinc-800 shadow-xl text-xs font-medium tracking-wide flex items-center gap-2.5 text-white bg-[#111111]">
+      <span id="toastIcon" class="w-5 h-5 rounded-sm bg-white/15 inline-flex items-center justify-center text-[11px] font-bold">✓</span>
+      <span id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- Верхняя панель управления в стиле технического хедера из референса -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-zinc-200">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Название приложения и переключатели языков: интерфейса и самого инвойса -->
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-sm bg-[#111111] text-white flex items-center justify-center font-display font-bold text-xs tracking-wider">
+            IV
+          </div>
+          <div>
+            <h1 id="uiAppTitle" class="text-sm sm:text-base font-bold text-[#111111] leading-tight">Генератор инвойсов</h1>
+            <p id="uiAppSubtitle" class="text-[11px] text-zinc-500 hidden sm:block">Редактирование в реальном времени и экспорт в PDF</p>
+          </div>
+        </div>
+
+        <!-- Переключатель языка ИНТЕРФЕЙСА (EN, FI, SV, RU, UA) -->
+        <div class="flex items-center gap-1.5">
+          <span id="uiLangLabel" class="text-[10px] font-semibold uppercase tracking-widest text-zinc-500 hidden md:inline">UI:</span>
+          <div class="flex items-center bg-zinc-100/90 p-0.5 rounded-sm border border-zinc-200" role="group" aria-label="Interface language switcher">
+            <button type="button" data-ui-lang="en" class="ui-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">EN</button>
+            <button type="button" data-ui-lang="fi" class="ui-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">FI</button>
+            <button type="button" data-ui-lang="sv" class="ui-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">SV</button>
+            <button type="button" data-ui-lang="ru" class="ui-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">RU</button>
+            <button type="button" data-ui-lang="ua" class="ui-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">UA</button>
+          </div>
+        </div>
+
+        <!-- Отдельная кнопка переключения языка САМОГО ИНВОЙСА (EN, FI, SV, RU, UA) -->
+        <div class="flex items-center gap-1.5">
+          <span id="invoiceLangLabel" class="text-[10px] font-semibold uppercase tracking-widest text-zinc-500 hidden md:inline">Инвойс:</span>
+          <div class="flex items-center bg-zinc-100 p-0.5 rounded-sm border border-zinc-300" role="group" aria-label="Invoice document language switcher">
+            <button type="button" id="btnCycleInvoiceLang" title="Switch invoice language" class="px-2.5 py-1 rounded-sm text-[11px] font-bold text-[#111111] bg-white hover:bg-zinc-50 border border-zinc-200 transition flex items-center gap-1">
+              <span>📄</span>
+              <span id="invoiceLangBadge">EN</span>
+            </button>
+            <button type="button" data-doc-lang="en" class="doc-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">EN</button>
+            <button type="button" data-doc-lang="fi" class="doc-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">FI</button>
+            <button type="button" data-doc-lang="sv" class="doc-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">SV</button>
+            <button type="button" data-doc-lang="ru" class="doc-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">RU</button>
+            <button type="button" data-doc-lang="ua" class="doc-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition">UA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Кнопки действий в стиле монохромных CTA из референса -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button
+          type="button"
+          id="btnReset"
+          class="px-3 py-2 rounded-sm text-xs font-medium text-[#111111] bg-white hover:bg-zinc-100 border border-zinc-300 active:scale-[0.99] transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="uiResetBtn">Сбросить</span>
+        </button>
+
+        <button
+          type="button"
+          id="btnDownloadPdf"
+          class="px-4 py-2 rounded-sm text-xs font-semibold tracking-wide uppercase text-white bg-[#111111] hover:bg-zinc-800 active:scale-[0.99] transition flex items-center gap-2"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span id="uiDownloadPdfBtn">Скачать PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной рабочий layout: слева панель редактирования, справа живой превью листа -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <!-- ЛЕВАЯ КОЛОНКА: Форма редактирования всех данных -->
+    <section class="no-print xl:col-span-5 bg-white rounded-sm border border-zinc-200 shadow-xs overflow-hidden">
+      <!-- Вкладки секций редактора -->
+      <div class="grid grid-cols-3 border-b border-zinc-200 bg-zinc-50 p-1 gap-1">
+        <button type="button" data-tab="general" class="editor-tab py-2 px-2 rounded-sm text-xs font-semibold transition text-center">
+          <span id="uiTabGeneral">Основное и лого</span>
+        </button>
+        <button type="button" data-tab="items" class="editor-tab py-2 px-2 rounded-sm text-xs font-semibold transition text-center">
+          <span id="uiTabItems">Позиции и НДС</span>
+        </button>
+        <button type="button" data-tab="payment" class="editor-tab py-2 px-2 rounded-sm text-xs font-semibold transition text-center">
+          <span id="uiTabPayment">Оплата и QR</span>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-5 max-h-[calc(100vh-145px)] overflow-y-auto">
+        <!-- ВКЛАДКА 1: ОСНОВНОЕ, ЛОГОТИП, ДАТЫ И КОНТАКТЫ -->
+        <div id="tab-general" class="tab-panel space-y-5">
+          <!-- Загрузка логотипа -->
+          <div class="p-4 rounded-sm bg-[#fafafa] border border-zinc-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <label id="uiLogoLabel" class="text-[11px] font-bold uppercase tracking-widest text-zinc-700">Логотип (PNG, SVG, JPEG)</label>
+              <button type="button" id="btnClearLogo" class="text-xs text-zinc-700 hover:text-black underline font-medium hidden">
+                <span id="uiRemoveLogo">Удалить лого</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="flex-1 cursor-pointer group">
+                <div class="border border-dashed border-zinc-300 group-hover:border-[#111111] rounded-sm px-3.5 py-2.5 bg-white transition flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-zinc-400 group-hover:text-[#111111] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span id="uiUploadLogoText" class="text-xs text-zinc-600 group-hover:text-[#111111] truncate">Выбрать файл логотипа...</span>
+                </div>
+                <input id="logoFileInput" type="file" accept=".png,.svg,.jpg,.jpeg,image/png,image/svg+xml,image/jpeg" class="hidden" />
+              </label>
+            </div>
+            <div>
+              <label id="uiLogoTextFallbackLabel" class="block text-[11px] text-zinc-500 mb-1">Текст логотипа (если файл не загружен)</label>
+              <input id="inputLogoText" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Номер инвойса и даты -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label id="uiInvoiceNumberLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Номер инвойса</label>
+              <input id="inputInvoiceNumber" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+            <div>
+              <label id="uiIssueDateLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Дата инвойса</label>
+              <input id="inputIssueDate" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+            <div>
+              <label id="uiDueDateLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Срок оплаты</label>
+              <input id="inputDueDate" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Клиент (Bill To) -->
+          <div class="p-4 rounded-sm bg-[#fafafa] border border-zinc-200 space-y-2.5">
+            <h3 id="uiSectionBillTo" class="text-[11px] font-bold uppercase tracking-widest text-zinc-800">Получатель счета (Bill To)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="inputBillToName" type="text" placeholder="Name" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputBillToTax" type="text" placeholder="Y-tunnus / ID" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputBillToAddress" type="text" placeholder="Address" class="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputBillToPhone" type="text" placeholder="Phone" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputBillToEmail" type="text" placeholder="Email" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputBillToWebsite" type="text" placeholder="Website" class="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Отправитель (From) -->
+          <div class="p-4 rounded-sm bg-[#fafafa] border border-zinc-200 space-y-2.5">
+            <h3 id="uiSectionFrom" class="text-[11px] font-bold uppercase tracking-widest text-zinc-800">Отправитель (From)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="inputFromName" type="text" placeholder="Name" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputFromTax" type="text" placeholder="Y-tunnus / ID" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputFromAddress" type="text" placeholder="Address" class="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputFromPhone" type="text" placeholder="Phone" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputFromEmail" type="text" placeholder="Email" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputFromWebsite" type="text" placeholder="Website" class="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Примечание и нижний колонтитул -->
+          <div class="space-y-3">
+            <div>
+              <label id="uiNoteLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Примечание об оплате</label>
+              <input id="inputNote" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label id="uiFooterCompanyLabel" class="block text-[11px] font-semibold text-zinc-600 mb-1">Подвал: Компания</label>
+                <input id="inputFooterCompany" type="text" class="w-full px-3 py-2 text-xs bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              </div>
+              <div>
+                <label id="uiFooterPhoneLabel" class="block text-[11px] font-semibold text-zinc-600 mb-1">Подвал: Телефон</label>
+                <input id="inputFooterPhone" type="text" class="w-full px-3 py-2 text-xs bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              </div>
+              <div>
+                <label id="uiFooterEmailLabel" class="block text-[11px] font-semibold text-zinc-600 mb-1">Подвал: Email</label>
+                <input id="inputFooterEmail" type="text" class="w-full px-3 py-2 text-xs bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 2: ПОЗИЦИИ, ЦЕНЫ, ВАЛЮТА И НДС / ALV -->
+        <div id="tab-items" class="tab-panel hidden space-y-5">
+          <!-- Валюта и ставка налога -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-sm bg-[#fafafa] border border-zinc-200">
+            <div>
+              <label id="uiCurrencySymbolLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Символ валюты</label>
+              <input id="inputCurrencySymbol" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+            <div>
+              <label id="uiCurrencyCodeLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Код валюты</label>
+              <input id="inputCurrencyCode" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+            <div>
+              <label id="uiVatRateLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Ставка налога (%)</label>
+              <input id="inputVatRate" type="number" min="0" max="100" step="0.5" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Список товаров/услуг -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 id="uiItemsHeading" class="text-[11px] font-bold uppercase tracking-widest text-zinc-800">Товары и услуги</h3>
+              <button
+                type="button"
+                id="btnAddItem"
+                class="px-3 py-1.5 rounded-sm text-xs font-semibold uppercase tracking-wide bg-[#111111] text-white hover:bg-zinc-800 transition flex items-center gap-1"
+              >
+                <span>+</span>
+                <span id="uiAddItemBtn">Добавить строку</span>
+              </button>
+            </div>
+
+            <div id="itemsEditorList" class="space-y-2.5">
+              <!-- Генерируется динамически через JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 3: MOBILPAY, ЗАГРУЗКА СВОЕГО QR-КОДА И БАНК -->
+        <div id="tab-payment" class="tab-panel hidden space-y-5">
+          <!-- Переключатель активности блока MobilePay -->
+          <div class="p-4 rounded-sm bg-[#fafafa] border border-zinc-200 space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 id="uiMobilePayToggleTitle" class="text-sm font-bold text-[#111111]">Система MobilePay</h3>
+                <p id="uiMobilePayToggleDesc" class="text-xs text-zinc-500">Включить или скрыть блок MobilePay и QR-код в инвойсе</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input id="toggleMobilePay" type="checkbox" class="sr-only peer" checked />
+                <div class="w-11 h-6 bg-zinc-300 peer-focus:outline-none rounded-sm peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-sm after:h-5 after:w-5 after:transition-all peer-checked:bg-[#111111]"></div>
+              </label>
+            </div>
+
+            <!-- Настройки MobilePay и загрузка своего QR-кода -->
+            <div id="mobilePayControls" class="space-y-3 pt-3 border-t border-zinc-200">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label id="uiMpLabelTitle" class="block text-xs font-semibold text-zinc-700 mb-1">Название метода</label>
+                  <input id="inputMpTitle" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+                </div>
+                <div>
+                  <label id="uiMpPhoneTitle" class="block text-xs font-semibold text-zinc-700 mb-1">Номер / ID MobilePay</label>
+                  <input id="inputMpPhone" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Обязательная загрузка своего QR-кода вместо красного квадрата -->
+              <div class="p-3.5 rounded-sm bg-white border border-zinc-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label id="uiQrUploadLabel" class="text-xs font-bold text-[#111111]">Свой QR-код (вместо красного квадрата)</label>
+                  <button type="button" id="btnResetQr" class="text-xs text-zinc-500 hover:text-[#111111] underline hidden">
+                    <span id="uiResetQrBtn">Сбросить QR</span>
+                  </button>
+                </div>
+                <label class="block cursor-pointer group">
+                  <div class="border border-dashed border-zinc-300 group-hover:border-[#111111] rounded-sm px-3.5 py-2.5 bg-[#fafafa] transition flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-zinc-500 group-hover:text-[#111111] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span id="uiUploadQrText" class="text-xs font-medium text-zinc-700 group-hover:text-[#111111] truncate">Загрузить свой QR-код (PNG, JPG, SVG)...</span>
+                  </div>
+                  <input id="qrFileInput" type="file" accept=".png,.svg,.jpg,.jpeg,image/png,image/svg+xml,image/jpeg" class="hidden" />
+                </label>
+                <p id="uiQrHint" class="text-[11px] text-zinc-500">
+                  По умолчанию показан красный плейсхолдер как в шаблоне — загрузите свой QR-код для оплаты.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Банковские реквизиты -->
+          <div class="p-4 rounded-sm bg-[#fafafa] border border-zinc-200 space-y-2.5">
+            <h3 id="uiBankHeading" class="text-[11px] font-bold uppercase tracking-widest text-zinc-800">Банковские реквизиты</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label id="uiBankNameLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Банк</label>
+                <input id="inputBankName" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              </div>
+              <div>
+                <label id="uiRecipientLabel" class="block text-xs font-semibold text-zinc-700 mb-1">Получатель платежа</label>
+                <input id="inputRecipient" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label id="uiIbanLabel" class="block text-xs font-semibold text-zinc-700 mb-1">IBAN</label>
+                <input id="inputIban" type="text" class="w-full px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПРАВАЯ КОЛОНКА: Живой визуальный макет инвойса (точно по шаблону) -->
+    <section class="print-only-container xl:col-span-7 flex justify-center w-full overflow-x-auto pb-4">
+      <div id="invoiceDocument" class="invoice-sheet px-8 sm:px-14 pt-11 pb-8 text-[#18181b]">
+        <!-- ВЕРХНЯЯ ЧАСТЬ ЛИСТА -->
+        <div>
+          <!-- Шапка: INVOICE + номер слева, LOGO или загруженный логотип справа -->
+          <div class="flex items-start justify-between gap-6 mb-7">
+            <div>
+              <h2 id="docTitle" class="text-[32px] sm:text-[34px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
+                INVOICE
+              </h2>
+              <p id="docNumber" class="text-[14px] text-[#6b7280] mt-2 font-normal">#00000</p>
+            </div>
+
+            <!-- Блок логотипа -->
+            <div id="docLogoContainer" class="flex items-center justify-end min-h-[42px] max-w-[220px]">
+              <img id="docLogoImg" src="" alt="Logo" class="max-h-[54px] max-w-[210px] object-contain hidden" />
+              <span id="docLogoText" class="text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
+                LOGO
+              </span>
+            </div>
+          </div>
+
+          <!-- Тонкая разделительная линия под шапкой -->
+          <div class="hairline-b mb-6"></div>
+
+          <!-- Даты инвойса и срока оплаты -->
+          <div class="space-y-3.5 mb-7 max-w-[360px] pb-5 hairline-b">
+            <div>
+              <div id="docIssueDateLabel" class="text-[12.5px] font-semibold text-[#18181b]">Invoice Date</div>
+              <div id="docIssueDateValue" class="text-[12.5px] text-[#6b7280] mt-0.5">15.12.2026</div>
+            </div>
+            <div>
+              <div id="docDueDateLabel" class="text-[12.5px] font-semibold text-[#18181b]">Payment Due Date</div>
+              <div id="docDueDateValue" class="text-[12.5px] text-[#6b7280] mt-0.5">28.12.2026</div>
+            </div>
+          </div>
+
+          <!-- Колонки Bill To и From -->
+          <div class="grid grid-cols-2 hairline-b pb-6 mb-7">
+            <!-- Bill To -->
+            <div class="pr-5 sm:pr-7 hairline-r">
+              <div id="docBillToTitle" class="text-[12.5px] font-semibold text-[#18181b] mb-2.5">Bill To</div>
+              <div class="text-[12.5px] leading-[1.55] text-[#6b7280] space-y-0.5 break-words">
+                <div id="docBillToName" class="font-medium text-[#4b5563]">Name name</div>
+                <div id="docBillToTax">Y-tunnus 3414619-8</div>
+                <div id="docBillToAddress">Adress 13, 26820, City</div>
+                <div id="docBillToPhone">+35800000000</div>
+                <div id="docBillToEmail">info@mail.com</div>
+                <div id="docBillToWebsite">www.website.com</div>
+              </div>
+            </div>
+
+            <!-- From -->
+            <div class="pl-5 sm:pl-7">
+              <div id="docFromTitle" class="text-[12.5px] font-semibold text-[#18181b] mb-2.5">From</div>
+              <div class="text-[12.5px] leading-[1.55] text-[#6b7280] space-y-0.5 break-words">
+                <div id="docFromName" class="font-medium text-[#4b5563]">Name name</div>
+                <div id="docFromTax">Y-tunnus 3414619-8</div>
+                <div id="docFromAddress">Adress 13, 26820, City</div>
+                <div id="docFromPhone">+35800000000</div>
+                <div id="docFromEmail">info@mail.com</div>
+                <div id="docFromWebsite">www.website.com</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Таблица позиций -->
+          <div class="mb-7">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="hairline-b text-[12.5px] font-semibold text-[#18181b]">
+                  <th id="docThProduct" class="text-left pb-3 font-semibold">Product</th>
+                  <th id="docThQty" class="text-left pb-3 font-semibold w-24">Quantity</th>
+                  <th id="docThUnitPrice" class="text-right pb-3 font-semibold w-32">Price per unit</th>
+                  <th id="docThPrice" class="text-right pb-3 font-semibold w-28">Price</th>
+                </tr>
+              </thead>
+              <tbody id="docItemsBody" class="divide-y divide-[#eceef2] text-[12.5px] text-[#18181b]">
+                <!-- Строки позиций рендерятся динамически -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Горизонтальная линия перед блоком итогов -->
+          <div class="hairline-b mb-6"></div>
+
+          <!-- Итоги: ALV / VAT и Amount -->
+          <div class="flex justify-end mb-12">
+            <div class="w-full sm:w-[275px]">
+              <div class="flex items-center justify-between py-2.5 border-b border-[#eceef2] text-[12.5px]">
+                <span id="docVatLabel" class="font-semibold text-[#18181b]">ALV (0%)</span>
+                <span id="docVatValue" class="text-[#374151] tabular-nums">€ 0.00</span>
+              </div>
+              <div class="flex items-center justify-between py-2.5 accent-line text-[13px]">
+                <span id="docAmountLabel" class="font-semibold text-[#5b36ff]">Amount</span>
+                <span id="docAmountValue" class="font-semibold text-[#5b36ff] tabular-nums">EUR€ 15.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- БЛОК ОПЛАТЫ: СЛЕВА MOBILPAY + QR, СПРАВА БАНК -->
+          <div class="flex flex-col sm:flex-row items-start gap-6 sm:gap-8 mb-10">
+            <!-- Левый блок: MobilPay + QR (можно отключать и загружать свой QR) -->
+            <div id="docMobilePayBlock" class="w-[168px] shrink-0">
+              <div class="flex items-center justify-center gap-1.5 mb-1">
+                <span id="docMpTitle" class="text-[12.5px] font-bold text-[#18181b]">MobilPay</span>
+                <!-- Фиолетово-синий значок улыбки как в шаблоне -->
+                <span class="w-4 h-4 rounded-[4px] bg-[#5271ff] text-white inline-flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                    <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
+                    <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
+                    <path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2" />
+                  </svg>
+                </span>
+              </div>
+              <div id="docMpPhone" class="text-center text-[12px] font-bold text-[#18181b] mb-2.5 tabular-nums">
+                +358 00000000
+              </div>
+
+              <!-- Квадрат QR: по умолчанию красный как в шаблоне, при загрузке файла заменяется на свой QR -->
+              <div id="docQrBox" class="w-[168px] h-[168px] bg-[#ff0000] flex items-center justify-center overflow-hidden">
+                <img id="docQrImg" src="" alt="Payment QR Code" class="w-full h-full object-contain bg-white hidden" />
+              </div>
+            </div>
+
+            <!-- Вертикальный разделитель -->
+            <div id="docPaymentDivider" class="hidden sm:block w-[1px] self-stretch bg-[#e5e7eb] my-1"></div>
+
+            <!-- Правый блок: Банковские реквизиты -->
+            <div class="flex-1 pt-0 sm:pt-12">
+              <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-[12.5px] leading-[1.45]">
+                <div id="docBankLabel" class="font-semibold text-[#18181b]">Bank</div>
+                <div id="docBankValue" class="font-semibold text-[#18181b] text-right sm:text-left">S-Pankki</div>
+
+                <div id="docRecipientLabel" class="font-semibold text-[#18181b]">Payment Recipient</div>
+                <div id="docRecipientValue" class="font-semibold text-[#18181b] text-right sm:text-left">Name name</div>
+
+                <div id="docIbanLabel" class="font-semibold text-[#18181b]">IBAN</div>
+                <div id="docIbanValue" class="font-semibold text-[#18181b] text-right sm:text-left break-all">FI68 6868 6868 6868 67</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Примечание с иконкой цитаты слева -->
+          <div class="flex items-center gap-2.5 text-[12px] text-[#6b7280] mb-6">
+            <span class="w-4 h-4 rounded-[3px] bg-[#8b909a] text-white inline-flex items-center justify-center text-[10px] font-bold shrink-0 leading-none">
+              “
+            </span>
+            <p id="docNoteText">Please make payment within 14 days of receiving this invoice.</p>
+          </div>
+        </div>
+
+        <!-- НИЖНИЙ КОЛОНТИТУЛ -->
+        <footer class="pt-4 border-t border-[#eceef2] flex flex-wrap items-center justify-between gap-4 text-[12px] text-[#6b7280]">
+          <div id="docFooterCompany">Company Name LLT</div>
+          <div class="flex items-center gap-4">
+            <span id="docFooterPhone">+35800000000</span>
+            <span class="text-[#d1d5db]">|</span>
+            <span id="docFooterEmail">info@website.com</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'invoice_generator_saved_state_v1';
+    const SUPPORTED_LANGS = ['en', 'fi', 'sv', 'ru', 'ua'];
+
+    /**
+     * Словарь переводов интерфейса и шаблона инвойса для 5 языков:
+     * en (English), fi (Suomi), sv (Svenska), ru (Русский), ua (Українська)
+     */
+    const TRANSLATIONS = {
+      en: {
+        appTitle: 'Invoice Generator',
+        appSubtitle: 'Live editing & PDF export',
+        uiLangLabel: 'UI:',
+        invoiceLangLabel: 'Invoice:',
+        resetBtn: 'Reset',
+        downloadPdfBtn: 'Download PDF',
+        tabGeneral: 'General & Logo',
+        tabItems: 'Items & VAT',
+        tabPayment: 'Payment & QR',
+        logoLabel: 'Logo (PNG, SVG, JPEG)',
+        removeLogo: 'Remove logo',
+        uploadLogoText: 'Choose logo file...',
+        logoTextFallbackLabel: 'Logo text (when no image is uploaded)',
+        invoiceNumberLabel: 'Invoice number',
+        issueDateLabel: 'Invoice date',
+        dueDateLabel: 'Payment due date',
+        sectionBillTo: 'Bill To',
+        sectionFrom: 'From',
+        noteLabel: 'Payment note',
+        footerCompanyLabel: 'Footer: Company',
+        footerPhoneLabel: 'Footer: Phone',
+        footerEmailLabel: 'Footer: Email',
+        currencySymbolLabel: 'Currency symbol',
+        currencyCodeLabel: 'Currency code',
+        vatRateLabel: 'Tax / ALV rate (%)',
+        itemsHeading: 'Products & Services',
+        addItemBtn: 'Add item',
+        itemNamePh: 'Item name',
+        itemQtyPh: 'Qty',
+        itemPricePh: 'Unit price',
+        mobilePayToggleTitle: 'MobilePay system',
+        mobilePayToggleDesc: 'Enable or hide MobilePay & QR block in invoice',
+        mpLabelTitle: 'Method label',
+        mpPhoneTitle: 'MobilePay number / ID',
+        qrUploadLabel: 'Custom QR code (replaces red square)',
+        resetQrBtn: 'Reset QR',
+        uploadQrText: 'Upload your QR code (PNG, JPG, SVG)...',
+        qrHint: 'Red placeholder is shown by default as in template — upload your QR code for payment.',
+        bankHeading: 'Bank details',
+        bankNameLabel: 'Bank',
+        recipientLabel: 'Payment Recipient',
+        ibanLabel: 'IBAN',
+        docTitle: 'INVOICE',
+        docIssueDate: 'Invoice Date',
+        docDueDate: 'Payment Due Date',
+        docBillTo: 'Bill To',
+        docFrom: 'From',
+        docThProduct: 'Product',
+        docThQty: 'Quantity',
+        docThUnitPrice: 'Price per unit',
+        docThPrice: 'Price',
+        docVat: 'ALV',
+        docAmount: 'Amount',
+        docBank: 'Bank',
+        docRecipient: 'Payment Recipient',
+        docIban: 'IBAN',
+        defaultNote: 'Please make payment within 14 days of receiving this invoice.',
+        toastPdfGenerating: 'Generating PDF...',
+        toastPdfReady: 'PDF downloaded successfully!',
+        toastPdfError: 'Failed to generate PDF',
+        toastReset: 'Data reset to default',
+        toastFileError: 'Please select PNG, SVG, or JPEG file',
+        toastStorageQuota: 'File is too large for browser storage; kept in current session'
+      },
+      fi: {
+        appTitle: 'Laskugeneraattori',
+        appSubtitle: 'Reaaliaikainen muokkaus ja PDF-vienti',
+        uiLangLabel: 'Käyttöliittymä:',
+        invoiceLangLabel: 'Lasku:',
+        resetBtn: 'Palauta',
+        downloadPdfBtn: 'Lataa PDF',
+        tabGeneral: 'Perustiedot ja logo',
+        tabItems: 'Tuotteet ja ALV',
+        tabPayment: 'Maksu ja QR',
+        logoLabel: 'Logo (PNG, SVG, JPEG)',
+        removeLogo: 'Poista logo',
+        uploadLogoText: 'Valitse logotiedosto...',
+        logoTextFallbackLabel: 'Logoteksti (jos kuvaa ei ole ladattu)',
+        invoiceNumberLabel: 'Laskun numero',
+        issueDateLabel: 'Laskun päivämäärä',
+        dueDateLabel: 'Eräpäivä',
+        sectionBillTo: 'Laskutettava (Bill To)',
+        sectionFrom: 'Lähettäjä (From)',
+        noteLabel: 'Maksuhuomautus',
+        footerCompanyLabel: 'Alatunniste: Yritys',
+        footerPhoneLabel: 'Alatunniste: Puhelin',
+        footerEmailLabel: 'Alatunniste: Sähköposti',
+        currencySymbolLabel: 'Valuuttamerkki',
+        currencyCodeLabel: 'Valuuttakoodi',
+        vatRateLabel: 'ALV-prosentti (%)',
+        itemsHeading: 'Tuotteet ja palvelut',
+        addItemBtn: 'Lisää rivi',
+        itemNamePh: 'Tuote / palvelu',
+        itemQtyPh: 'Määrä',
+        itemPricePh: 'Yksikköhinta',
+        mobilePayToggleTitle: 'MobilePay-järjestelmä',
+        mobilePayToggleDesc: 'Näytä tai piilota MobilePay ja QR-koodi laskussa',
+        mpLabelTitle: 'Maksutavan nimi',
+        mpPhoneTitle: 'MobilePay-numero / tunnus',
+        qrUploadLabel: 'Oma QR-koodi (punaisen neliön tilalle)',
+        resetQrBtn: 'Nollaa QR',
+        uploadQrText: 'Lataa oma QR-koodi (PNG, JPG, SVG)...',
+        qrHint: 'Oletuksena näkyy punainen paikkamerkki kuten mallissa — lataa oma QR-koodisi.',
+        bankHeading: 'Pankkitiedot',
+        bankNameLabel: 'Pankki',
+        recipientLabel: 'Maksun saaja',
+        ibanLabel: 'IBAN',
+        docTitle: 'LASKU',
+        docIssueDate: 'Laskun päivämäärä',
+        docDueDate: 'Eräpäivä',
+        docBillTo: 'Laskutettava',
+        docFrom: 'Lähettäjä',
+        docThProduct: 'Tuote / Palvelu',
+        docThQty: 'Määrä',
+        docThUnitPrice: 'Yksikköhinta',
+        docThPrice: 'Hinta',
+        docVat: 'ALV',
+        docAmount: 'Yhteensä',
+        docBank: 'Pankki',
+        docRecipient: 'Maksun saaja',
+        docIban: 'IBAN',
+        defaultNote: 'Maksa lasku 14 päivän kuluessa laskun vastaanottamisesta.',
+        toastPdfGenerating: 'Luodaan PDF-tiedostoa...',
+        toastPdfReady: 'PDF ladattu onnistuneesti!',
+        toastPdfError: 'PDF-tiedoston luonti epäonnistui',
+        toastReset: 'Tiedot palautettu oletusarvoihin',
+        toastFileError: 'Valitse PNG-, SVG- tai JPEG-tiedosto',
+        toastStorageQuota: 'Tiedosto on liian suuri selaimeen tallennettavaksi; säilytetään istunnossa'
+      },
+      sv: {
+        appTitle: 'Fakturagenerator',
+        appSubtitle: 'Realtidsredigering och PDF-export',
+        uiLangLabel: 'Gränssnitt:',
+        invoiceLangLabel: 'Faktura:',
+        resetBtn: 'Återställ',
+        downloadPdfBtn: 'Ladda ner PDF',
+        tabGeneral: 'Allmänt & logotyp',
+        tabItems: 'Rader & moms',
+        tabPayment: 'Betalning & QR',
+        logoLabel: 'Logotyp (PNG, SVG, JPEG)',
+        removeLogo: 'Ta bort logotyp',
+        uploadLogoText: 'Välj logotypfil...',
+        logoTextFallbackLabel: 'Logotyptext (om ingen bild laddats upp)',
+        invoiceNumberLabel: 'Fakturanummer',
+        issueDateLabel: 'Fakturadatum',
+        dueDateLabel: 'Förfallodatum',
+        sectionBillTo: 'Fakturamottagare (Bill To)',
+        sectionFrom: 'Avsändare (From)',
+        noteLabel: 'Betalningsnotering',
+        footerCompanyLabel: 'Sidfot: Företag',
+        footerPhoneLabel: 'Sidfot: Telefon',
+        footerEmailLabel: 'Sidfot: E-post',
+        currencySymbolLabel: 'Valutasymbol',
+        currencyCodeLabel: 'Valutakod',
+        vatRateLabel: 'Momssats (%)',
+        itemsHeading: 'Produkter & tjänster',
+        addItemBtn: 'Lägg till rad',
+        itemNamePh: 'Artikelnamn',
+        itemQtyPh: 'Antal',
+        itemPricePh: 'À-pris',
+        mobilePayToggleTitle: 'MobilePay-system',
+        mobilePayToggleDesc: 'Aktivera eller dölj MobilePay och QR-kod i fakturan',
+        mpLabelTitle: 'Etikett',
+        mpPhoneTitle: 'MobilePay-nummer / ID',
+        qrUploadLabel: 'Egen QR-kod (istället för röd kvadrat)',
+        resetQrBtn: 'Återställ QR',
+        uploadQrText: 'Ladda upp egen QR-kod (PNG, JPG, SVG)...',
+        qrHint: 'Röd platshållare visas som standard som i mallen — ladda upp din egen QR-kod.',
+        bankHeading: 'Bankuppgifter',
+        bankNameLabel: 'Bank',
+        recipientLabel: 'Betalningsmottagare',
+        ibanLabel: 'IBAN',
+        docTitle: 'FAKTURA',
+        docIssueDate: 'Fakturadatum',
+        docDueDate: 'Förfallodatum',
+        docBillTo: 'Fakturamottagare',
+        docFrom: 'Avsändare',
+        docThProduct: 'Produkt / Tjänst',
+        docThQty: 'Antal',
+        docThUnitPrice: 'À-pris',
+        docThPrice: 'Pris',
+        docVat: 'Moms',
+        docAmount: 'Totalt',
+        docBank: 'Bank',
+        docRecipient: 'Betalningsmottagare',
+        docIban: 'IBAN',
+        defaultNote: 'Vänligen betala inom 14 dagar efter mottagandet av denna faktura.',
+        toastPdfGenerating: 'Skapar PDF...',
+        toastPdfReady: 'PDF nedladdad!',
+        toastPdfError: 'Kunde inte skapa PDF',
+        toastReset: 'Data återställd',
+        toastFileError: 'Välj en PNG-, SVG- eller JPEG-fil',
+        toastStorageQuota: 'Filen är för stor för webbläsarlagring; sparas i aktuell session'
+      },
+      ru: {
+        appTitle: 'Генератор инвойсов',
+        appSubtitle: 'Редактирование в реальном времени и экспорт в PDF',
+        uiLangLabel: 'Интерфейс:',
+        invoiceLangLabel: 'Инвойс:',
+        resetBtn: 'Сбросить',
+        downloadPdfBtn: 'Скачать PDF',
+        tabGeneral: 'Основное и лого',
+        tabItems: 'Позиции и НДС',
+        tabPayment: 'Оплата и QR',
+        logoLabel: 'Логотип (PNG, SVG, JPEG)',
+        removeLogo: 'Удалить лого',
+        uploadLogoText: 'Выбрать файл логотипа...',
+        logoTextFallbackLabel: 'Текст логотипа (если файл не загружен)',
+        invoiceNumberLabel: 'Номер инвойса',
+        issueDateLabel: 'Дата инвойса',
+        dueDateLabel: 'Срок оплаты',
+        sectionBillTo: 'Получатель счета (Bill To)',
+        sectionFrom: 'Отправитель (From)',
+        noteLabel: 'Примечание об оплате',
+        footerCompanyLabel: 'Подвал: Компания',
+        footerPhoneLabel: 'Подвал: Телефон',
+        footerEmailLabel: 'Подвал: Email',
+        currencySymbolLabel: 'Символ валюты',
+        currencyCodeLabel: 'Код валюты',
+        vatRateLabel: 'Ставка налога / ALV (%)',
+        itemsHeading: 'Товары и услуги',
+        addItemBtn: 'Добавить строку',
+        itemNamePh: 'Название позиции',
+        itemQtyPh: 'Кол-во',
+        itemPricePh: 'Цена за ед.',
+        mobilePayToggleTitle: 'Система MobilePay',
+        mobilePayToggleDesc: 'Включить или отключить блок MobilePay и QR-код',
+        mpLabelTitle: 'Название метода',
+        mpPhoneTitle: 'Номер / ID MobilePay',
+        qrUploadLabel: 'Свой QR-код (вместо красного квадрата)',
+        resetQrBtn: 'Сбросить QR',
+        uploadQrText: 'Загрузить свой QR-код (PNG, JPG, SVG)...',
+        qrHint: 'По умолчанию показан красный квадрат как на макете — загрузите свой QR-код для оплаты.',
+        bankHeading: 'Банковские реквизиты',
+        bankNameLabel: 'Банк',
+        recipientLabel: 'Получатель платежа',
+        ibanLabel: 'IBAN',
+        docTitle: 'ИНВОЙС',
+        docIssueDate: 'Дата инвойса',
+        docDueDate: 'Срок оплаты',
+        docBillTo: 'Плательщик (Bill To)',
+        docFrom: 'Отправитель (From)',
+        docThProduct: 'Наименование',
+        docThQty: 'Кол-во',
+        docThUnitPrice: 'Цена за ед.',
+        docThPrice: 'Сумма',
+        docVat: 'НДС / ALV',
+        docAmount: 'Итого',
+        docBank: 'Банк',
+        docRecipient: 'Получатель платежа',
+        docIban: 'IBAN',
+        defaultNote: 'Пожалуйста, оплатите счет в течение 14 дней с момента получения.',
+        toastPdfGenerating: 'Формируем PDF-файл...',
+        toastPdfReady: 'PDF успешно скачан!',
+        toastPdfError: 'Ошибка при создании PDF',
+        toastReset: 'Данные сброшены к значениям по умолчанию',
+        toastFileError: 'Пожалуйста, выберите файл PNG, SVG или JPEG',
+        toastStorageQuota: 'Файл слишком велик для постоянной памяти; сохранен в текущей сессии'
+      },
+      ua: {
+        appTitle: 'Генератор інвойсів',
+        appSubtitle: 'Редагування в реальному часі та експорт у PDF',
+        uiLangLabel: 'Інтерфейс:',
+        invoiceLangLabel: 'Інвойс:',
+        resetBtn: 'Скинути',
+        downloadPdfBtn: 'Завантажити PDF',
+        tabGeneral: 'Основне та лого',
+        tabItems: 'Позиції та ПДВ',
+        tabPayment: 'Оплата та QR',
+        logoLabel: 'Логотип (PNG, SVG, JPEG)',
+        removeLogo: 'Видалити лого',
+        uploadLogoText: 'Обрати файл логотипа...',
+        logoTextFallbackLabel: 'Текст логотипа (якщо файл не завантажено)',
+        invoiceNumberLabel: 'Номер інвойсу',
+        issueDateLabel: 'Дата інвойсу',
+        dueDateLabel: 'Термін оплати',
+        sectionBillTo: 'Платник (Bill To)',
+        sectionFrom: 'Відправник (From)',
+        noteLabel: 'Примітка щодо оплати',
+        footerCompanyLabel: 'Нижній колонтитул: Компанія',
+        footerPhoneLabel: 'Нижній колонтитул: Телефон',
+        footerEmailLabel: 'Нижній колонтитул: Email',
+        currencySymbolLabel: 'Символ валюти',
+        currencyCodeLabel: 'Код валюти',
+        vatRateLabel: 'Ставка податку / ALV (%)',
+        itemsHeading: 'Товари та послуги',
+        addItemBtn: 'Додати рядок',
+        itemNamePh: 'Назва позиції',
+        itemQtyPh: 'К-сть',
+        itemPricePh: 'Ціна за од.',
+        mobilePayToggleTitle: 'Система MobilePay',
+        mobilePayToggleDesc: 'Увімкнути або вимкнути блок MobilePay та QR-код',
+        mpLabelTitle: 'Назва методу',
+        mpPhoneTitle: 'Номер / ID MobilePay',
+        qrUploadLabel: 'Власний QR-код (замість червоного квадрата)',
+        resetQrBtn: 'Скинути QR',
+        uploadQrText: 'Завантажити свій QR-код (PNG, JPG, SVG)...',
+        qrHint: 'За замовчуванням показано червоний квадрат як у шаблоні — завантажте свій QR-код.',
+        bankHeading: 'Банківські реквізити',
+        bankNameLabel: 'Банк',
+        recipientLabel: 'Отримувач платежу',
+        ibanLabel: 'IBAN',
+        docTitle: 'ІНВОЙС',
+        docIssueDate: 'Дата інвойсу',
+        docDueDate: 'Термін оплати',
+        docBillTo: 'Платник (Bill To)',
+        docFrom: 'Відправник (From)',
+        docThProduct: 'Найменування',
+        docThQty: 'К-сть',
+        docThUnitPrice: 'Ціна за од.',
+        docThPrice: 'Сума',
+        docVat: 'ПДВ / ALV',
+        docAmount: 'Разом',
+        docBank: 'Банк',
+        docRecipient: 'Отримувач платежу',
+        docIban: 'IBAN',
+        defaultNote: 'Будь ласка, оплатіть рахунок протягом 14 днів з моменту отримання.',
+        toastPdfGenerating: 'Формуємо PDF-файл...',
+        toastPdfReady: 'PDF успішно завантажено!',
+        toastPdfError: 'Помилка під час створення PDF',
+        toastReset: 'Дані скинуто до початкових',
+        toastFileError: 'Будь ласка, оберіть файл PNG, SVG або JPEG',
+        toastStorageQuota: 'Файл занадто великий для постійної пам’яті; збережено в поточній сесії'
+      }
+    };
+
+    /**
+     * Автоматическое определение языка устройства (navigator.languages / navigator.language)
+     * с маппингом на поддерживаемые языки: en, fi, sv, ru, ua
+     */
+    function detectDeviceLanguage() {
+      const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || 'en'];
+
+      for (const raw of candidates) {
+        const code = String(raw || '').toLowerCase();
+        if (code.startsWith('uk') || code.startsWith('ua')) return 'ua';
+        if (code.startsWith('ru')) return 'ru';
+        if (code.startsWith('fi')) return 'fi';
+        if (code.startsWith('sv')) return 'sv';
+        if (code.startsWith('en')) return 'en';
+      }
+      return 'en';
+    }
+
+    /**
+     * Начальное состояние, повторяющее визуальный шаблон пользователя
+     */
+    function createDefaultState(detectedLang = 'en') {
+      const safeLang = SUPPORTED_LANGS.includes(detectedLang) ? detectedLang : 'en';
+      return {
+        uiLang: safeLang,      // Язык интерфейса
+        invoiceLang: safeLang, // Язык самого документа инвойса (переключается отдельно)
+        activeTab: 'general',
+        logoDataUrl: '',
+        logoText: 'LOGO',
+        invoiceNumber: '#00000',
+        issueDate: '15.12.2026',
+        dueDate: '28.12.2026',
+        billTo: {
+          name: 'Name name',
+          tax: 'Y-tunnus 3414619-8',
+          address: 'Adress 13, 26820, City',
+          phone: '+35800000000',
+          email: 'info@mail.com',
+          website: 'www.website.com'
+        },
+        from: {
+          name: 'Name name',
+          tax: 'Y-tunnus 3414619-8',
+          address: 'Adress 13, 26820, City',
+          phone: '+35800000000',
+          email: 'info@mail.com',
+          website: 'www.website.com'
+        },
+        currencySymbol: '€',
+        currencyCode: 'EUR',
+        vatRate: 0,
+        items: [
+          {
+            id: 1,
+            name: 'VideoEditing',
+            quantity: 1,
+            unitPrice: 15.00
+          }
+        ],
+        mobilePayEnabled: true,
+        mpTitle: 'MobilPay',
+        mpPhone: '+358 00000000',
+        qrDataUrl: '',
+        bank: {
+          name: 'S-Pankki',
+          recipient: 'Name name',
+          iban: 'FI68 6868 6868 6868 67'
+        },
+        note: TRANSLATIONS[safeLang].defaultNote,
+        footer: {
+          company: 'Company Name LLT',
+          phone: '+35800000000',
+          email: 'info@website.com'
+        }
+      };
+    }
+
+    // Сохранение текущего состояния в localStorage
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Если загруженное изображение превысило лимит localStorage, сохраняем копию без тяжелых dataURL
+        try {
+          const lightweightState = {
+            ...state,
+            logoDataUrl: '',
+            qrDataUrl: ''
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweightState));
+          const t = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+          showToast(t.toastStorageQuota, true);
+        } catch (innerErr) {
+          console.warn('Unable to persist state in localStorage:', innerErr);
+        }
+      }
+    }
+
+    // Загрузка сохраненного состояния или создание нового с автодетектом языка устройства
+    function loadInitialState() {
+      const deviceLang = detectDeviceLanguage();
+      const base = createDefaultState(deviceLang);
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return base;
+
+        const mergedUiLang = SUPPORTED_LANGS.includes(parsed.uiLang)
+          ? parsed.uiLang
+          : SUPPORTED_LANGS.includes(parsed.lang)
+          ? parsed.lang
+          : deviceLang;
+
+        const mergedInvoiceLang = SUPPORTED_LANGS.includes(parsed.invoiceLang)
+          ? parsed.invoiceLang
+          : SUPPORTED_LANGS.includes(parsed.lang)
+          ? parsed.lang
+          : deviceLang;
+
+        return {
+          ...base,
+          ...parsed,
+          uiLang: mergedUiLang,
+          invoiceLang: mergedInvoiceLang,
+          billTo: { ...base.billTo, ...(parsed.billTo || {}) },
+          from: { ...base.from, ...(parsed.from || {}) },
+          bank: { ...base.bank, ...(parsed.bank || {}) },
+          footer: { ...base.footer, ...(parsed.footer || {}) },
+          items: Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed.items : base.items
+        };
+      } catch (err) {
+        console.warn('Failed to parse saved invoice state:', err);
+        return base;
+      }
+    }
+
+    let state = loadInitialState();
+
+    // Вспомогательная функция экранирования HTML
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Показ уведомления toast
+    let toastTimeout = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastInner = document.getElementById('toastInner');
+      const toastIcon = document.getElementById('toastIcon');
+      const toastMessage = document.getElementById('toastMessage');
+
+      if (!toast || !toastInner || !toastIcon || !toastMessage) return;
+
+      toastMessage.textContent = message;
+      toastIcon.textContent = isError ? '!' : '✓';
+      toastInner.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 text-white ${
+        isError ? 'bg-rose-600' : 'bg-zinc-900'
+      }`;
+
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 250);
+      }, 2800);
+    }
+
+    // Форматирование числа с двумя знаками после точки
+    function formatMoney(num) {
+      const parsed = Number.isFinite(Number(num)) ? Number(num) : 0;
+      return parsed.toFixed(2);
+    }
+
+    // Расчет сумм по позициям, налогу и итогу
+    function calculateTotals() {
+      const subtotal = state.items.reduce((sum, item) => {
+        const qty = Number(item.quantity) || 0;
+        const price = Number(item.unitPrice) || 0;
+        return sum + qty * price;
+      }, 0);
+
+      const vatRate = Number(state.vatRate) || 0;
+      const vatAmount = subtotal * (vatRate / 100);
+      const totalAmount = subtotal + vatAmount;
+
+      return { subtotal, vatRate, vatAmount, totalAmount };
+    }
+
+    // Синхронизация значений полей формы с объектом state
+    function syncInputsFromState() {
+      document.getElementById('inputLogoText').value = state.logoText;
+      document.getElementById('inputInvoiceNumber').value = state.invoiceNumber;
+      document.getElementById('inputIssueDate').value = state.issueDate;
+      document.getElementById('inputDueDate').value = state.dueDate;
+
+      document.getElementById('inputBillToName').value = state.billTo.name;
+      document.getElementById('inputBillToTax').value = state.billTo.tax;
+      document.getElementById('inputBillToAddress').value = state.billTo.address;
+      document.getElementById('inputBillToPhone').value = state.billTo.phone;
+      document.getElementById('inputBillToEmail').value = state.billTo.email;
+      document.getElementById('inputBillToWebsite').value = state.billTo.website;
+
+      document.getElementById('inputFromName').value = state.from.name;
+      document.getElementById('inputFromTax').value = state.from.tax;
+      document.getElementById('inputFromAddress').value = state.from.address;
+      document.getElementById('inputFromPhone').value = state.from.phone;
+      document.getElementById('inputFromEmail').value = state.from.email;
+      document.getElementById('inputFromWebsite').value = state.from.website;
+
+      document.getElementById('inputCurrencySymbol').value = state.currencySymbol;
+      document.getElementById('inputCurrencyCode').value = state.currencyCode;
+      document.getElementById('inputVatRate').value = state.vatRate;
+
+      document.getElementById('toggleMobilePay').checked = state.mobilePayEnabled;
+      document.getElementById('inputMpTitle').value = state.mpTitle;
+      document.getElementById('inputMpPhone').value = state.mpPhone;
+
+      document.getElementById('inputBankName').value = state.bank.name;
+      document.getElementById('inputRecipient').value = state.bank.recipient;
+      document.getElementById('inputIban').value = state.bank.iban;
+
+      document.getElementById('inputNote').value = state.note;
+      document.getElementById('inputFooterCompany').value = state.footer.company;
+      document.getElementById('inputFooterPhone').value = state.footer.phone;
+      document.getElementById('inputFooterEmail').value = state.footer.email;
+    }
+
+    // Отрисовка редактора позиций товаров/услуг
+    function renderItemsEditor() {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      const container = document.getElementById('itemsEditorList');
+      container.innerHTML = '';
+
+      state.items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-sm bg-[#fafafa] border border-zinc-200 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-zinc-400">#${index + 1}</span>
+            ${
+              state.items.length > 1
+                ? `<button type="button" data-remove-item="${item.id}" class="text-xs text-zinc-600 hover:text-black font-medium">✕</button>`
+                : ''
+            }
+          </div>
+          <input
+            type="text"
+            data-item-field="name"
+            data-item-id="${item.id}"
+            value="${escapeHtml(item.name)}"
+            placeholder="${escapeHtml(tUi.itemNamePh)}"
+            class="w-full px-3 py-1.5 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none"
+          />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-zinc-500 mb-0.5">${escapeHtml(tUi.itemQtyPh)}</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                data-item-field="quantity"
+                data-item-id="${item.id}"
+                value="${escapeHtml(item.quantity)}"
+                class="w-full px-2.5 py-1.5 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-[10px] text-zinc-500 mb-0.5">${escapeHtml(tUi.itemPricePh)}</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                data-item-field="unitPrice"
+                data-item-id="${item.id}"
+                value="${escapeHtml(item.unitPrice)}"
+                class="w-full px-2.5 py-1.5 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      // Навешиваем обработчики изменения полей позиций
+      container.querySelectorAll('input[data-item-id]').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const id = Number(e.target.dataset.itemId);
+          const field = e.target.dataset.itemField;
+          const target = state.items.find((it) => it.id === id);
+          if (!target) return;
+
+          if (field === 'name') {
+            target.name = e.target.value;
+          } else if (field === 'quantity') {
+            target.quantity = e.target.value === '' ? 0 : parseFloat(e.target.value);
+          } else if (field === 'unitPrice') {
+            target.unitPrice = e.target.value === '' ? 0 : parseFloat(e.target.value);
+          }
+          renderInvoiceDocument();
+          saveStateToStorage();
+        });
+      });
+
+      // Обработчики удаления позиций
+      container.querySelectorAll('button[data-remove-item]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = Number(e.currentTarget.dataset.removeItem);
+          if (state.items.length > 1) {
+            state.items = state.items.filter((it) => it.id !== id);
+            renderItemsEditor();
+            renderInvoiceDocument();
+            saveStateToStorage();
+          }
+        });
+      });
+    }
+
+    // Обновление текстов ИНТЕРФЕЙСА согласно выбранному языку интерфейса (state.uiLang)
+    function applyInterfaceLanguage() {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      document.documentElement.lang = state.uiLang === 'ua' ? 'uk' : state.uiLang;
+
+      // Подсветка активной кнопки языка интерфейса
+      document.querySelectorAll('.ui-lang-btn').forEach((btn) => {
+        const isActive = btn.dataset.uiLang === state.uiLang;
+        btn.className = `ui-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition ${
+          isActive
+            ? 'bg-[#111111] text-white'
+            : 'text-zinc-600 hover:text-[#111111]'
+        }`;
+      });
+
+      // Подсветка активной кнопки языка самого инвойса и бейджа быстрой кнопки
+      document.getElementById('invoiceLangBadge').textContent = state.invoiceLang.toUpperCase();
+      document.querySelectorAll('.doc-lang-btn').forEach((btn) => {
+        const isActive = btn.dataset.docLang === state.invoiceLang;
+        btn.className = `doc-lang-btn px-2 py-1 rounded-sm text-[11px] font-semibold tracking-wide transition ${
+          isActive
+            ? 'bg-[#111111] text-white'
+            : 'text-zinc-700 hover:bg-white'
+        }`;
+      });
+
+      // Подсветка активной кнопки языка самого инвойса и бейджа быстрой кнопки
+      document.getElementById('invoiceLangBadge').textContent = state.invoiceLang.toUpperCase();
+      document.querySelectorAll('.doc-lang-btn').forEach((btn) => {
+        const isActive = btn.dataset.docLang === state.invoiceLang;
+        btn.className = `doc-lang-btn px-2 py-1 rounded-lg text-xs font-semibold transition ${
+          isActive
+            ? 'bg-accent text-white shadow-2xs'
+            : 'text-zinc-700 hover:bg-white/70'
+        }`;
+      });
+
+      document.getElementById('uiAppTitle').textContent = tUi.appTitle;
+      document.getElementById('uiAppSubtitle').textContent = tUi.appSubtitle;
+      document.getElementById('uiLangLabel').textContent = tUi.uiLangLabel;
+      document.getElementById('invoiceLangLabel').textContent = tUi.invoiceLangLabel;
+      document.getElementById('uiResetBtn').textContent = tUi.resetBtn;
+      document.getElementById('uiDownloadPdfBtn').textContent = tUi.downloadPdfBtn;
+
+      document.getElementById('uiTabGeneral').textContent = tUi.tabGeneral;
+      document.getElementById('uiTabItems').textContent = tUi.tabItems;
+      document.getElementById('uiTabPayment').textContent = tUi.tabPayment;
+
+      document.getElementById('uiLogoLabel').textContent = tUi.logoLabel;
+      document.getElementById('uiRemoveLogo').textContent = tUi.removeLogo;
+      document.getElementById('uiUploadLogoText').textContent = tUi.uploadLogoText;
+      document.getElementById('uiLogoTextFallbackLabel').textContent = tUi.logoTextFallbackLabel;
+
+      document.getElementById('uiInvoiceNumberLabel').textContent = tUi.invoiceNumberLabel;
+      document.getElementById('uiIssueDateLabel').textContent = tUi.issueDateLabel;
+      document.getElementById('uiDueDateLabel').textContent = tUi.dueDateLabel;
+
+      document.getElementById('uiSectionBillTo').textContent = tUi.sectionBillTo;
+      document.getElementById('uiSectionFrom').textContent = tUi.sectionFrom;
+
+      document.getElementById('uiNoteLabel').textContent = tUi.noteLabel;
+      document.getElementById('uiFooterCompanyLabel').textContent = tUi.footerCompanyLabel;
+      document.getElementById('uiFooterPhoneLabel').textContent = tUi.footerPhoneLabel;
+      document.getElementById('uiFooterEmailLabel').textContent = tUi.footerEmailLabel;
+
+      document.getElementById('uiCurrencySymbolLabel').textContent = tUi.currencySymbolLabel;
+      document.getElementById('uiCurrencyCodeLabel').textContent = tUi.currencyCodeLabel;
+      document.getElementById('uiVatRateLabel').textContent = tUi.vatRateLabel;
+
+      document.getElementById('uiItemsHeading').textContent = tUi.itemsHeading;
+      document.getElementById('uiAddItemBtn').textContent = tUi.addItemBtn;
+
+      document.getElementById('uiMobilePayToggleTitle').textContent = tUi.mobilePayToggleTitle;
+      document.getElementById('uiMobilePayToggleDesc').textContent = tUi.mobilePayToggleDesc;
+      document.getElementById('uiMpLabelTitle').textContent = tUi.mpLabelTitle;
+      document.getElementById('uiMpPhoneTitle').textContent = tUi.mpPhoneTitle;
+      document.getElementById('uiQrUploadLabel').textContent = tUi.qrUploadLabel;
+      document.getElementById('uiResetQrBtn').textContent = tUi.resetQrBtn;
+      document.getElementById('uiUploadQrText').textContent = tUi.uploadQrText;
+      document.getElementById('uiQrHint').textContent = tUi.qrHint;
+
+      document.getElementById('uiBankHeading').textContent = tUi.bankHeading;
+      document.getElementById('uiBankNameLabel').textContent = tUi.bankNameLabel;
+      document.getElementById('uiRecipientLabel').textContent = tUi.recipientLabel;
+      document.getElementById('uiIbanLabel').textContent = tUi.ibanLabel;
+    }
+
+    // Применение языка ТОЛЬКО к самому документу инвойса (state.invoiceLang)
+    function applyInvoiceDocumentLanguage() {
+      const tDoc = TRANSLATIONS[state.invoiceLang] || TRANSLATIONS.en;
+
+      document.getElementById('docTitle').textContent = tDoc.docTitle;
+      document.getElementById('docIssueDateLabel').textContent = tDoc.docIssueDate;
+      document.getElementById('docDueDateLabel').textContent = tDoc.docDueDate;
+      document.getElementById('docBillToTitle').textContent = tDoc.docBillTo;
+      document.getElementById('docFromTitle').textContent = tDoc.docFrom;
+      document.getElementById('docThProduct').textContent = tDoc.docThProduct;
+      document.getElementById('docThQty').textContent = tDoc.docThQty;
+      document.getElementById('docThUnitPrice').textContent = tDoc.docThUnitPrice;
+      document.getElementById('docThPrice').textContent = tDoc.docThPrice;
+      document.getElementById('docAmountLabel').textContent = tDoc.docAmount;
+      document.getElementById('docBankLabel').textContent = tDoc.docBank;
+      document.getElementById('docRecipientLabel').textContent = tDoc.docRecipient;
+      document.getElementById('docIbanLabel').textContent = tDoc.docIban;
+    }
+
+    // Установка языка самого инвойса (отдельно от интерфейса)
+    function setInvoiceLanguage(lang) {
+      if (!SUPPORTED_LANGS.includes(lang)) return;
+      const prevDefaultNote = TRANSLATIONS[state.invoiceLang]?.defaultNote;
+      state.invoiceLang = lang;
+      const nextDefaultNote = TRANSLATIONS[lang]?.defaultNote;
+
+      // Если пользователь не менял примечание вручную, обновляем стандартное примечание под язык инвойса
+      if (state.note === prevDefaultNote && nextDefaultNote) {
+        state.note = nextDefaultNote;
+        document.getElementById('inputNote').value = state.note;
+      }
+
+      applyInterfaceLanguage();
+      applyInvoiceDocumentLanguage();
+      renderInvoiceDocument();
+      saveStateToStorage();
+    }
+
+    // Переключение вкладок левой панели
+    function setActiveTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.editor-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `editor-tab py-2 px-2 rounded-sm text-xs font-semibold transition text-center ${
+          active
+            ? 'bg-[#111111] text-white'
+            : 'text-zinc-600 hover:text-[#111111]'
+        }`;
+      });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+      saveStateToStorage();
+    }
+
+    // Отрисовка самого листа инвойса в реальном времени
+    function renderInvoiceDocument() {
+      applyInvoiceDocumentLanguage();
+      const tDoc = TRANSLATIONS[state.invoiceLang] || TRANSLATIONS.en;
+      const sym = state.currencySymbol || '€';
+      const code = state.currencyCode || 'EUR';
+
+      // Логотип: либо загруженное изображение (PNG/SVG/JPEG), либо текст LOGO
+      const logoImg = document.getElementById('docLogoImg');
+      const logoText = document.getElementById('docLogoText');
+      const btnClearLogo = document.getElementById('btnClearLogo');
+
+      if (state.logoDataUrl) {
+        logoImg.src = state.logoDataUrl;
+        logoImg.classList.remove('hidden');
+        logoText.classList.add('hidden');
+        btnClearLogo.classList.remove('hidden');
+      } else {
+        logoImg.src = '';
+        logoImg.classList.add('hidden');
+        logoText.textContent = state.logoText || 'LOGO';
+        logoText.classList.remove('hidden');
+        btnClearLogo.classList.add('hidden');
+      }
+
+      // Номер и даты
+      document.getElementById('docNumber').textContent = state.invoiceNumber;
+      document.getElementById('docIssueDateValue').textContent = state.issueDate;
+      document.getElementById('docDueDateValue').textContent = state.dueDate;
+
+      // Bill To
+      document.getElementById('docBillToName').textContent = state.billTo.name;
+      document.getElementById('docBillToTax').textContent = state.billTo.tax;
+      document.getElementById('docBillToAddress').textContent = state.billTo.address;
+      document.getElementById('docBillToPhone').textContent = state.billTo.phone;
+      document.getElementById('docBillToEmail').textContent = state.billTo.email;
+      document.getElementById('docBillToWebsite').textContent = state.billTo.website;
+
+      // From
+      document.getElementById('docFromName').textContent = state.from.name;
+      document.getElementById('docFromTax').textContent = state.from.tax;
+      document.getElementById('docFromAddress').textContent = state.from.address;
+      document.getElementById('docFromPhone').textContent = state.from.phone;
+      document.getElementById('docFromEmail').textContent = state.from.email;
+      document.getElementById('docFromWebsite').textContent = state.from.website;
+
+      // Таблица позиций
+      const tbody = document.getElementById('docItemsBody');
+      tbody.innerHTML = '';
+
+      state.items.forEach((item) => {
+        const qty = Number(item.quantity) || 0;
+        const unitPrice = Number(item.unitPrice) || 0;
+        const lineTotal = qty * unitPrice;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}</td>
+          <td class="py-3.5 px-2 text-[#4b5563] tabular-nums">${escapeHtml(qty)}</td>
+          <td class="py-3.5 px-2 text-right text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(unitPrice)}</td>
+          <td class="py-3.5 pl-2 text-right font-medium text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(lineTotal)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Итоги и ALV / налог
+      const { vatRate, vatAmount, totalAmount } = calculateTotals();
+      const formattedRate = Number.isInteger(vatRate) ? vatRate : vatRate.toFixed(1);
+      document.getElementById('docVatLabel').textContent = `${tDoc.docVat} (${formattedRate}%)`;
+      document.getElementById('docVatValue').textContent = `${sym} ${formatMoney(vatAmount)}`;
+      document.getElementById('docAmountValue').textContent = `${code}${sym} ${formatMoney(totalAmount)}`;
+
+      // Блок MobilPay и QR-кода
+      const mpBlock = document.getElementById('docMobilePayBlock');
+      const mpDivider = document.getElementById('docPaymentDivider');
+      const mpControls = document.getElementById('mobilePayControls');
+
+      if (state.mobilePayEnabled) {
+        mpBlock.classList.remove('hidden');
+        mpDivider.classList.remove('hidden');
+        mpControls.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        mpBlock.classList.add('hidden');
+        mpDivider.classList.add('hidden');
+        mpControls.classList.add('opacity-50', 'pointer-events-none');
+      }
+
+      document.getElementById('docMpTitle').textContent = state.mpTitle || 'MobilPay';
+      document.getElementById('docMpPhone').textContent = state.mpPhone || '';
+
+      // QR-код: если загружен свой файл — отображаем его, иначе красный квадрат (#ff0000) как на шаблоне
+      const qrBox = document.getElementById('docQrBox');
+      const qrImg = document.getElementById('docQrImg');
+      const btnResetQr = document.getElementById('btnResetQr');
+
+      if (state.qrDataUrl) {
+        qrBox.classList.remove('bg-[#ff0000]');
+        qrBox.classList.add('bg-white', 'border', 'border-zinc-200');
+        qrImg.src = state.qrDataUrl;
+        qrImg.classList.remove('hidden');
+        btnResetQr.classList.remove('hidden');
+      } else {
+        qrBox.classList.add('bg-[#ff0000]');
+        qrBox.classList.remove('bg-white', 'border', 'border-zinc-200');
+        qrImg.src = '';
+        qrImg.classList.add('hidden');
+        btnResetQr.classList.add('hidden');
+      }
+
+      // Банковские реквизиты
+      document.getElementById('docBankValue').textContent = state.bank.name;
+      document.getElementById('docRecipientValue').textContent = state.bank.recipient;
+      document.getElementById('docIbanValue').textContent = state.bank.iban;
+
+      // Примечание и подвал
+      document.getElementById('docNoteText').textContent = state.note;
+      document.getElementById('docFooterCompany').textContent = state.footer.company;
+      document.getElementById('docFooterPhone').textContent = state.footer.phone;
+      document.getElementById('docFooterEmail').textContent = state.footer.email;
+    }
+
+    // Чтение загруженного файла изображения (PNG, SVG, JPEG) через FileReader
+    function handleImageUpload(file, onSuccess) {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      if (!file) return;
+
+      const allowedTypes = ['image/png', 'image/svg+xml', 'image/jpeg'];
+      const allowedExt = /\.(png|svg|jpe?g)$/i;
+
+      if (!allowedTypes.includes(file.type) && !allowedExt.test(file.name)) {
+        showToast(tUi.toastFileError, true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (typeof event.target?.result === 'string') {
+          onSuccess(event.target.result);
+        }
+      };
+      reader.onerror = () => {
+        showToast(tUi.toastFileError, true);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Экспорт инвойса в PDF файл
+    async function exportInvoiceToPdf() {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      const element = document.getElementById('invoiceDocument');
+      const cleanNum = (state.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '');
+      const filename = `Invoice-${cleanNum || '00000'}.pdf`;
+
+      showToast(tUi.toastPdfGenerating, false);
+
+      // Временно убираем тень для чистого PDF
+      const prevShadow = element.style.boxShadow;
+      element.style.boxShadow = 'none';
+
+      const opt = {
+        margin: 0,
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          letterRendering: true,
+          scrollY: 0
+        },
+        jsPDF: {
+          unit: 'mm',
+          format: 'a4',
+          orientation: 'portrait'
+        }
+      };
+
+      try {
+        await html2pdf().set(opt).from(element).save();
+        element.style.boxShadow = prevShadow;
+        showToast(tUi.toastPdfReady, false);
+      } catch (err) {
+        element.style.boxShadow = prevShadow;
+        console.error('PDF export error:', err);
+        showToast(tUi.toastPdfError, true);
+      }
+    }
+
+    // Привязка всех событий интерфейса
+    function bindEvents() {
+      // Переключение языка ИНТЕРФЕЙСА (5 языков)
+      document.querySelectorAll('.ui-lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.uiLang = btn.dataset.uiLang;
+          applyInterfaceLanguage();
+          renderItemsEditor();
+          saveStateToStorage();
+        });
+      });
+
+      // Отдельная кнопка переключения языка САМОГО ИНВОЙСА (циклически)
+      document.getElementById('btnCycleInvoiceLang').addEventListener('click', () => {
+        const idx = SUPPORTED_LANGS.indexOf(state.invoiceLang);
+        const nextLang = SUPPORTED_LANGS[(idx + 1) % SUPPORTED_LANGS.length];
+        setInvoiceLanguage(nextLang);
+      });
+
+      // Выбор конкретного языка САМОГО ИНВОЙСА (EN, FI, SV, RU, UA)
+      document.querySelectorAll('.doc-lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setInvoiceLanguage(btn.dataset.docLang);
+        });
+      });
+
+      // Переключение вкладок редактора
+      document.querySelectorAll('.editor-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setActiveTab(btn.dataset.tab);
+        });
+      });
+
+      // Загрузка логотипа (PNG, SVG, JPEG)
+      document.getElementById('logoFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        handleImageUpload(file, (dataUrl) => {
+          state.logoDataUrl = dataUrl;
+          renderInvoiceDocument();
+          saveStateToStorage();
+        });
+        e.target.value = '';
+      });
+
+      // Удаление загруженного логотипа
+      document.getElementById('btnClearLogo').addEventListener('click', () => {
+        state.logoDataUrl = '';
+        renderInvoiceDocument();
+        saveStateToStorage();
+      });
+
+      // Загрузка своего QR-кода (вместо красного квадрата)
+      document.getElementById('qrFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        handleImageUpload(file, (dataUrl) => {
+          state.qrDataUrl = dataUrl;
+          renderInvoiceDocument();
+          saveStateToStorage();
+        });
+        e.target.value = '';
+      });
+
+      // Сброс QR-кода на красный квадрат по умолчанию
+      document.getElementById('btnResetQr').addEventListener('click', () => {
+        state.qrDataUrl = '';
+        renderInvoiceDocument();
+        saveStateToStorage();
+      });
+
+      // Включатель MobilePay
+      document.getElementById('toggleMobilePay').addEventListener('change', (e) => {
+        state.mobilePayEnabled = e.target.checked;
+        renderInvoiceDocument();
+        saveStateToStorage();
+      });
+
+      // Добавление новой строки позиции
+      document.getElementById('btnAddItem').addEventListener('click', () => {
+        const nextId = state.items.length ? Math.max(...state.items.map((i) => i.id)) + 1 : 1;
+        state.items.push({
+          id: nextId,
+          name: 'Service',
+          quantity: 1,
+          unitPrice: 10.00
+        });
+        renderItemsEditor();
+        renderInvoiceDocument();
+        saveStateToStorage();
+      });
+
+      // Прямая привязка текстовых/числовых полей формы
+      const fieldBindings = [
+        ['inputLogoText', (v) => (state.logoText = v)],
+        ['inputInvoiceNumber', (v) => (state.invoiceNumber = v)],
+        ['inputIssueDate', (v) => (state.issueDate = v)],
+        ['inputDueDate', (v) => (state.dueDate = v)],
+
+        ['inputBillToName', (v) => (state.billTo.name = v)],
+        ['inputBillToTax', (v) => (state.billTo.tax = v)],
+        ['inputBillToAddress', (v) => (state.billTo.address = v)],
+        ['inputBillToPhone', (v) => (state.billTo.phone = v)],
+        ['inputBillToEmail', (v) => (state.billTo.email = v)],
+        ['inputBillToWebsite', (v) => (state.billTo.website = v)],
+
+        ['inputFromName', (v) => (state.from.name = v)],
+        ['inputFromTax', (v) => (state.from.tax = v)],
+        ['inputFromAddress', (v) => (state.from.address = v)],
+        ['inputFromPhone', (v) => (state.from.phone = v)],
+        ['inputFromEmail', (v) => (state.from.email = v)],
+        ['inputFromWebsite', (v) => (state.from.website = v)],
+
+        ['inputCurrencySymbol', (v) => (state.currencySymbol = v)],
+        ['inputCurrencyCode', (v) => (state.currencyCode = v)],
+        ['inputVatRate', (v) => (state.vatRate = v === '' ? 0 : parseFloat(v))],
+
+        ['inputMpTitle', (v) => (state.mpTitle = v)],
+        ['inputMpPhone', (v) => (state.mpPhone = v)],
+
+        ['inputBankName', (v) => (state.bank.name = v)],
+        ['inputRecipient', (v) => (state.bank.recipient = v)],
+        ['inputIban', (v) => (state.bank.iban = v)],
+
+        ['inputNote', (v) => (state.note = v)],
+        ['inputFooterCompany', (v) => (state.footer.company = v)],
+        ['inputFooterPhone', (v) => (state.footer.phone = v)],
+        ['inputFooterEmail', (v) => (state.footer.email = v)]
+      ];
+
+      fieldBindings.forEach(([elementId, updater]) => {
+        const el = document.getElementById(elementId);
+        el.addEventListener('input', (e) => {
+          updater(e.target.value);
+          renderInvoiceDocument();
+          saveStateToStorage();
+        });
+      });
+
+      // Сброс всех данных к исходному шаблону (с сохранением выбранных языков и автодетект-языка при первом входе)
+      document.getElementById('btnReset').addEventListener('click', () => {
+        const currentUiLang = state.uiLang;
+        const currentInvoiceLang = state.invoiceLang;
+        const currentTab = state.activeTab;
+
+        state = createDefaultState(currentUiLang);
+        state.uiLang = currentUiLang;
+        state.invoiceLang = currentInvoiceLang;
+        state.activeTab = currentTab;
+
+        syncInputsFromState();
+        setActiveTab(state.activeTab);
+        applyInterfaceLanguage();
+        applyInvoiceDocumentLanguage();
+        renderItemsEditor();
+        renderInvoiceDocument();
+        saveStateToStorage();
+
+        const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+        showToast(tUi.toastReset, false);
+      });
+
+      // Скачивание PDF
+      document.getElementById('btnDownloadPdf').addEventListener('click', exportInvoiceToPdf);
+    }
+
+    // Инициализация приложения
+    function init() {
+      bindEvents();
+      setActiveTab(state.activeTab);
+      syncInputsFromState();
+      applyInterfaceLanguage();
+      applyInvoiceDocumentLanguage();
+      renderItemsEditor();
+      renderInvoiceDocument();
+      saveStateToStorage();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
