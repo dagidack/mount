@@ -1,0 +1,23 @@
+{
+  "name": "stij-mount",
+  "version": "1.0.0",
+  "description": "STIJ - Enterprise Optima SaaS & Pulse Intelligence",
+  "main": "index.html",
+  "scripts": {
+    "test": "echo \"No tests specified\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dagidack/mount.git"
+  },
+  "keywords": ["stij", "analytics", "vercel"],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/dagidack/mount/issues"
+  },
+  "homepage": "https://github.com/dagidack/mount#readme",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
