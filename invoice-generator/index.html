@@ -53,7 +53,7 @@
     .invoice-sheet {
       width: 100%;
       max-width: 794px;
-      min-height: 1122px;
+      min-height: 1000px;
       background: #ffffff;
       border: 1px solid #e4e4e7;
       box-shadow: 0 24px 60px -20px rgba(17, 17, 17, 0.12);
@@ -501,50 +501,50 @@
 
     <!-- ПРАВАЯ КОЛОНКА: Живой визуальный макет инвойса (точно по шаблону) -->
     <section class="print-only-container xl:col-span-7 flex justify-center w-full overflow-x-auto pb-4">
-      <div id="invoiceDocument" class="invoice-sheet px-8 sm:px-14 pt-11 pb-8 text-[#18181b]">
+      <div id="invoiceDocument" class="invoice-sheet px-7 sm:px-12 pt-8 pb-6 text-[#18181b]">
         <!-- ВЕРХНЯЯ ЧАСТЬ ЛИСТА -->
         <div>
-          <!-- Шапка: INVOICE + номер слева, LOGO или загруженный логотип справа -->
-          <div class="flex items-start justify-between gap-6 mb-7">
+          <!-- Шапка: INVOICE + номер слева, LOGO или загруженный логотип справа (масштаб ~ -25%) -->
+          <div class="flex items-start justify-between gap-5 mb-5">
             <div>
-              <h2 id="docTitle" class="text-[32px] sm:text-[34px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
+              <h2 id="docTitle" class="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
                 INVOICE
               </h2>
-              <p id="docNumber" class="text-[14px] text-[#6b7280] mt-2 font-normal">#00000</p>
+              <p id="docNumber" class="text-[12px] text-[#6b7280] mt-1.5 font-normal">#00000</p>
             </div>
 
-            <!-- Блок логотипа -->
-            <div id="docLogoContainer" class="flex items-center justify-end min-h-[42px] max-w-[220px]">
-              <img id="docLogoImg" src="" alt="Logo" class="max-h-[54px] max-w-[210px] object-contain hidden" />
-              <span id="docLogoText" class="text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
+            <!-- Блок логотипа (уменьшен ~ на 25%) -->
+            <div id="docLogoContainer" class="flex items-center justify-end min-h-[32px] max-w-[165px]">
+              <img id="docLogoImg" src="" alt="Logo" class="max-h-[40px] max-w-[158px] object-contain hidden" />
+              <span id="docLogoText" class="text-[21px] sm:text-[22px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
                 LOGO
               </span>
             </div>
           </div>
 
           <!-- Тонкая разделительная линия под шапкой -->
-          <div class="hairline-b mb-6"></div>
+          <div class="hairline-b mb-4"></div>
 
           <!-- Даты инвойса и срока оплаты на одной горизонтальной линии -->
-          <div class="grid grid-cols-2 gap-6 mb-7 pb-5 hairline-b">
+          <div class="grid grid-cols-2 gap-5 mb-5 pb-4 hairline-b">
             <div>
-              <div id="docIssueDateLabel" class="text-[12.5px] font-semibold text-[#18181b]">Invoice Date</div>
-              <div id="docIssueDateValue" class="text-[12.5px] text-[#6b7280] mt-0.5"></div>
+              <div id="docIssueDateLabel" class="text-[10.5px] font-semibold text-[#18181b]">Invoice Date</div>
+              <div id="docIssueDateValue" class="text-[10.5px] text-[#6b7280] mt-0.5"></div>
             </div>
             <div>
-              <div id="docDueDateLabel" class="text-[12.5px] font-semibold text-[#18181b]">Payment Due Date</div>
-              <div id="docDueDateValue" class="text-[12.5px] text-[#6b7280] mt-0.5"></div>
+              <div id="docDueDateLabel" class="text-[10.5px] font-semibold text-[#18181b]">Payment Due Date</div>
+              <div id="docDueDateValue" class="text-[10.5px] text-[#6b7280] mt-0.5"></div>
             </div>
           </div>
 
           <!-- Колонки Bill To и From -->
-          <div class="grid grid-cols-2 hairline-b pb-6 mb-7">
+          <div class="grid grid-cols-2 hairline-b pb-4 mb-5">
             <!-- Bill To -->
-            <div class="pr-5 sm:pr-7 hairline-r">
-              <div id="docBillToTitle" class="text-[12.5px] font-semibold text-[#18181b] mb-2.5">Bill To</div>
-              <div class="text-[12.5px] leading-[1.55] text-[#6b7280] space-y-0.5 break-words">
+            <div class="pr-4 sm:pr-6 hairline-r">
+              <div id="docBillToTitle" class="text-[10.5px] font-semibold text-[#18181b] mb-2">Bill To</div>
+              <div class="text-[10.5px] leading-[1.42] text-[#6b7280] space-y-0.5 break-words">
                 <div id="docBillToName" class="font-medium text-[#4b5563]"></div>
-                <div id="docBillToContactName" class="hidden text-[12px] text-[#6b7280]"></div>
+                <div id="docBillToContactName" class="hidden text-[10px] text-[#6b7280]"></div>
                 <div id="docBillToTax"></div>
                 <div id="docBillToAddress"></div>
                 <div id="docBillToPhone"></div>
@@ -554,11 +554,11 @@
             </div>
 
             <!-- From -->
-            <div class="pl-5 sm:pl-7">
-              <div id="docFromTitle" class="text-[12.5px] font-semibold text-[#18181b] mb-2.5">From</div>
-              <div class="text-[12.5px] leading-[1.55] text-[#6b7280] space-y-0.5 break-words">
+            <div class="pl-4 sm:pl-6">
+              <div id="docFromTitle" class="text-[10.5px] font-semibold text-[#18181b] mb-2">From</div>
+              <div class="text-[10.5px] leading-[1.42] text-[#6b7280] space-y-0.5 break-words">
                 <div id="docFromName" class="font-medium text-[#4b5563]"></div>
-                <div id="docFromContactName" class="hidden text-[12px] text-[#6b7280]"></div>
+                <div id="docFromContactName" class="hidden text-[10px] text-[#6b7280]"></div>
                 <div id="docFromTax"></div>
                 <div id="docFromAddress"></div>
                 <div id="docFromPhone"></div>
@@ -569,37 +569,37 @@
           </div>
 
           <!-- Таблица позиций -->
-          <div class="mb-7">
+          <div class="mb-5">
             <table class="w-full border-collapse">
               <thead>
-                <tr class="hairline-b text-[12.5px] font-semibold text-[#18181b]">
-                  <th id="docThProduct" class="text-left pb-3 font-semibold">Product</th>
-                  <th id="docThQty" class="text-left pb-3 font-semibold w-24">Quantity</th>
-                  <th id="docThUnitPrice" class="text-right pb-3 font-semibold w-32">Price per unit</th>
-                  <th id="docThPrice" class="text-right pb-3 font-semibold w-28">Price</th>
+                <tr class="hairline-b text-[10.5px] font-semibold text-[#18181b]">
+                  <th id="docThProduct" class="text-left pb-2.5 font-semibold">Product</th>
+                  <th id="docThQty" class="text-left pb-2.5 font-semibold w-20">Quantity</th>
+                  <th id="docThUnitPrice" class="text-right pb-2.5 font-semibold w-28">Price per unit</th>
+                  <th id="docThPrice" class="text-right pb-2.5 font-semibold w-24">Price</th>
                 </tr>
               </thead>
-              <tbody id="docItemsBody" class="divide-y divide-[#eceef2] text-[12.5px] text-[#18181b]">
+              <tbody id="docItemsBody" class="divide-y divide-[#eceef2] text-[10.5px] text-[#18181b]">
                 <!-- Строки позиций рендерятся динамически -->
               </tbody>
             </table>
           </div>
 
           <!-- Горизонтальная линия перед блоком итогов -->
-          <div class="hairline-b mb-6"></div>
+          <div class="hairline-b mb-4"></div>
 
           <!-- Итоги: Discount, ALV / VAT и Amount -->
-          <div class="flex justify-end mb-12">
-            <div class="w-full sm:w-[275px]">
-              <div id="docDiscountRow" class="hidden flex items-center justify-between py-2 border-b border-[#eceef2] text-[12.5px]">
+          <div class="flex justify-end mb-8">
+            <div class="w-full sm:w-[255px]">
+              <div id="docDiscountRow" class="hidden flex items-center justify-between py-1.5 border-b border-[#eceef2] text-[10.5px]">
                 <span id="docDiscountLabel" class="font-semibold text-[#18181b]">Discount</span>
                 <span id="docDiscountValue" class="text-[#374151] tabular-nums">- € 0.00</span>
               </div>
-              <div class="flex items-center justify-between py-2.5 border-b border-[#eceef2] text-[12.5px]">
+              <div class="flex items-center justify-between py-2 border-b border-[#eceef2] text-[10.5px]">
                 <span id="docVatLabel" class="font-semibold text-[#18181b]">ALV (0%)</span>
                 <span id="docVatValue" class="text-[#374151] tabular-nums">€ 0.00</span>
               </div>
-              <div class="flex items-center justify-between py-2.5 accent-line text-[13px]">
+              <div class="flex items-center justify-between py-2 accent-line text-[11px]">
                 <span id="docAmountLabel" class="font-semibold text-[#5b36ff]">Amount</span>
                 <span id="docAmountValue" class="font-semibold text-[#5b36ff] tabular-nums">EUR€ 0.00</span>
               </div>
@@ -607,24 +607,24 @@
           </div>
 
           <!-- БЛОК ОПЛАТЫ: СЛЕВА MOBILPAY + QR, СПРАВА БАНК -->
-          <div class="flex flex-col sm:flex-row items-start gap-6 sm:gap-8 mb-10">
+          <div class="flex flex-col sm:flex-row items-start gap-5 sm:gap-6 mb-7">
             <!-- Левый блок: MobilPay + QR (можно отключать и загружать свой QR) -->
-            <div id="docMobilePayBlock" class="w-[168px] shrink-0">
+            <div id="docMobilePayBlock" class="w-[148px] shrink-0">
               <div class="flex items-center justify-center gap-1.5 mb-1">
-                <span id="docMpTitle" class="text-[12.5px] font-bold text-[#18181b]">MobilPay</span>
+                <span id="docMpTitle" class="text-[10.5px] font-bold text-[#18181b]">MobilPay</span>
                 <!-- Фиолетово-синий значок улыбки как в шаблоне -->
-                <span class="w-4 h-4 rounded-[4px] bg-[#5271ff] text-white inline-flex items-center justify-center">
-                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <span class="w-3.5 h-3.5 rounded-[4px] bg-[#5271ff] text-white inline-flex items-center justify-center">
+                  <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
                     <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
                     <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
                     <path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2" />
                   </svg>
                 </span>
               </div>
-              <div id="docMpPhone" class="text-center text-[12px] font-bold text-[#18181b] mb-2.5 tabular-nums"></div>
+              <div id="docMpPhone" class="text-center text-[10px] font-bold text-[#18181b] mb-2 tabular-nums"></div>
 
               <!-- Квадрат QR: по умолчанию красный как в шаблоне, при загрузке файла заменяется на свой QR -->
-              <div id="docQrBox" class="w-[168px] h-[168px] bg-[#ff0000] flex items-center justify-center overflow-hidden">
+              <div id="docQrBox" class="w-[148px] h-[148px] bg-[#ff0000] flex items-center justify-center overflow-hidden">
                 <img id="docQrImg" src="" alt="Payment QR Code" class="w-full h-full object-contain bg-white hidden" />
               </div>
             </div>
@@ -633,8 +633,8 @@
             <div id="docPaymentDivider" class="hidden sm:block w-[1px] self-stretch bg-[#e5e7eb] my-1"></div>
 
             <!-- Правый блок: Банковские реквизиты -->
-            <div class="flex-1 pt-0 sm:pt-12">
-              <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-[12.5px] leading-[1.45]">
+            <div class="flex-1 pt-0 sm:pt-9">
+              <div class="grid grid-cols-2 gap-x-5 gap-y-1 text-[10.5px] leading-[1.35]">
                 <div id="docBankLabel" class="font-semibold text-[#18181b]">Bank</div>
                 <div id="docBankValue" class="font-semibold text-[#18181b] text-right sm:text-left"></div>
 
@@ -651,8 +651,8 @@
           </div>
 
           <!-- Примечание с иконкой цитаты слева -->
-          <div class="flex items-center gap-2.5 text-[12px] text-[#6b7280] mb-6">
-            <span class="w-4 h-4 rounded-[3px] bg-[#8b909a] text-white inline-flex items-center justify-center text-[10px] font-bold shrink-0 leading-none">
+          <div class="flex items-center gap-2 text-[10px] text-[#6b7280] mb-4">
+            <span class="w-3.5 h-3.5 rounded-[3px] bg-[#8b909a] text-white inline-flex items-center justify-center text-[9px] font-bold shrink-0 leading-none">
               “
             </span>
             <p id="docNoteText"></p>
@@ -660,9 +660,9 @@
         </div>
 
         <!-- НИЖНИЙ КОЛОНТИТУЛ -->
-        <footer class="pt-4 border-t border-[#eceef2] flex flex-wrap items-center justify-between gap-4 text-[12px] text-[#6b7280]">
+        <footer class="pt-3 border-t border-[#eceef2] flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#6b7280]">
           <div id="docFooterCompany"></div>
-          <div class="flex items-center gap-4">
+          <div class="flex items-center gap-3">
             <span id="docFooterPhone"></span>
             <span class="text-[#d1d5db]">|</span>
             <span id="docFooterEmail"></span>
@@ -1718,18 +1718,18 @@
         const { discount, net } = calculateItemTotals(item);
         const descText = String(item.description || '').trim();
         const descSubline = descText
-          ? `<div class="text-[11.5px] leading-[1.45] text-[#6b7280] mt-0.5 whitespace-pre-line">${escapeHtml(descText)}</div>`
+          ? `<div class="text-[9.5px] leading-[1.35] text-[#6b7280] mt-0.5 whitespace-pre-line">${escapeHtml(descText)}</div>`
           : '';
         const discountSubline = discount > 0
-          ? `<div class="text-[11px] text-[#6b7280] mt-0.5">${escapeHtml(tDoc.docDiscount)}: -${escapeHtml(sym)} ${formatMoney(discount)}</div>`
+          ? `<div class="text-[9px] text-[#6b7280] mt-0.5">${escapeHtml(tDoc.docDiscount)}: -${escapeHtml(sym)} ${formatMoney(discount)}</div>`
           : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td class="py-3.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}${descSubline}${discountSubline}</td>
-          <td class="py-3.5 px-2 text-[#4b5563] tabular-nums">${escapeHtml(qty)}</td>
-          <td class="py-3.5 px-2 text-right text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(unitPrice)}</td>
-          <td class="py-3.5 pl-2 text-right font-medium text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(net)}</td>
+          <td class="py-2.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}${descSubline}${discountSubline}</td>
+          <td class="py-2.5 px-2 text-[#4b5563] tabular-nums">${escapeHtml(qty)}</td>
+          <td class="py-2.5 px-2 text-right text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(unitPrice)}</td>
+          <td class="py-2.5 pl-2 text-right font-medium text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(net)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -1853,6 +1853,9 @@
       };
 
       try {
+        if (typeof html2pdf !== 'function') {
+          throw new Error('html2pdf library is not loaded');
+        }
         await html2pdf().set(opt).from(element).save();
         element.style.boxShadow = prevShadow;
         showToast(tUi.toastPdfReady, false);
@@ -1862,6 +1865,18 @@
         showToast(tUi.toastPdfError, true);
       }
     }
+
+    // Глобальный перехват необработанных ошибок и отклонений промисов
+    window.addEventListener('unhandledrejection', (event) => {
+      event.preventDefault();
+      console.error('Unhandled promise rejection:', event.reason);
+    });
+
+    window.addEventListener('error', (event) => {
+      if (event?.error) {
+        console.error('Uncaught error:', event.error);
+      }
+    });
 
     // Привязка всех событий интерфейса
     function bindEvents() {
@@ -2043,7 +2058,11 @@
         showToast(tUi.toastReset, false);
       });
 
-      document.getElementById('btnDownloadPdf').addEventListener('click', exportInvoiceToPdf);
+      document.getElementById('btnDownloadPdf').addEventListener('click', () => {
+        exportInvoiceToPdf().catch((err) => {
+          console.error('PDF export promise rejected:', err);
+        });
+      });
     }
 
     // Инициализация приложения
