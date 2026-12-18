@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<selection-tag><!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -50,10 +50,17 @@
     }
 
     /* Контейнер листа инвойса в пропорциях A4 со строгой технической рамкой */
-    .invoice-sheet {
+    .invoice-stage {
       width: 100%;
-      max-width: 794px;
-      min-height: 1000px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .invoice-sheet {
+      width: 794px;
+      min-height: 1123px;
       background: #ffffff;
       border: 1px solid #e4e4e7;
       box-shadow: 0 24px 60px -20px rgba(17, 17, 17, 0.12);
@@ -61,6 +68,8 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transform-origin: top center;
+      flex-shrink: 0;
     }
 
     /* Тонкие разделительные линии в духе шаблона */
@@ -104,6 +113,11 @@
         margin: 0 !important;
         width: 100% !important;
         max-width: none !important;
+        overflow: visible !important;
+      }
+      .invoice-stage {
+        height: auto !important;
+        display: block !important;
       }
       .invoice-sheet {
         box-shadow: none !important;
@@ -111,6 +125,7 @@
         max-width: none !important;
         min-height: auto !important;
         width: 100% !important;
+        transform: none !important;
       }
     }
   </style>
@@ -499,71 +514,73 @@
       </div>
     </section>
 
-    <!-- ПРАВАЯ КОЛОНКА: Живой визуальный макет инвойса (точно по шаблону) -->
-    <section class="print-only-container xl:col-span-7 flex justify-center w-full overflow-x-auto pb-4">
-      <div id="invoiceDocument" class="invoice-sheet px-7 sm:px-12 pt-8 pb-6 text-[#18181b]">
-        <!-- ВЕРХНЯЯ ЧАСТЬ ЛИСТА -->
-        <div>
-          <!-- Шапка: INVOICE + номер слева, LOGO или загруженный логотип справа (масштаб ~ -25%) -->
-          <div class="flex items-start justify-between gap-5 mb-5">
-            <div>
-              <h2 id="docTitle" class="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
-                INVOICE
-              </h2>
-              <p id="docNumber" class="text-[12px] text-[#6b7280] mt-1.5 font-normal">#00000</p>
-            </div>
+    <!-- ПРАВАЯ КОЛОНКА: Живой визуальный макет инвойса (строго пропорции A4 с адаптивным масштабом превью) -->
+    <section class="print-only-container xl:col-span-7 flex justify-center w-full pb-4">
+      <div id="invoiceStage" class="invoice-stage">
+        <div id="invoiceDocument" class="invoice-sheet px-7 sm:px-12 pt-8 pb-6 text-[#18181b]">
+          <!-- ВЕРХНЯЯ ЧАСТЬ ЛИСТА -->
+          <div>
+            <!-- Шапка: INVOICE + номер слева, LOGO или загруженный логотип справа -->
+            <div class="flex items-start justify-between gap-5 mb-5">
+              <div>
+                <h2 id="docTitle" class="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
+                  INVOICE
+                </h2>
+                <p id="docNumber" class="text-[12px] text-[#6b7280] mt-1.5 font-normal">#00000</p>
+              </div>
 
-            <!-- Блок логотипа (уменьшен ~ на 25%) -->
-            <div id="docLogoContainer" class="flex items-center justify-end min-h-[32px] max-w-[165px]">
-              <img id="docLogoImg" src="" alt="Logo" class="max-h-[40px] max-w-[158px] object-contain hidden" />
-              <span id="docLogoText" class="text-[21px] sm:text-[22px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
-                LOGO
-              </span>
-            </div>
-          </div>
-
-          <!-- Тонкая разделительная линия под шапкой -->
-          <div class="hairline-b mb-4"></div>
-
-          <!-- Даты инвойса и срока оплаты на одной горизонтальной линии -->
-          <div class="grid grid-cols-2 gap-5 mb-5 pb-4 hairline-b">
-            <div>
-              <div id="docIssueDateLabel" class="text-[10.5px] font-semibold text-[#18181b]">Invoice Date</div>
-              <div id="docIssueDateValue" class="text-[10.5px] text-[#6b7280] mt-0.5"></div>
-            </div>
-            <div>
-              <div id="docDueDateLabel" class="text-[10.5px] font-semibold text-[#18181b]">Payment Due Date</div>
-              <div id="docDueDateValue" class="text-[10.5px] text-[#6b7280] mt-0.5"></div>
-            </div>
-          </div>
-
-          <!-- Колонки Bill To и From -->
-          <div class="grid grid-cols-2 hairline-b pb-4 mb-5">
-            <!-- Bill To -->
-            <div class="pr-4 sm:pr-6 hairline-r">
-              <div id="docBillToTitle" class="text-[10.5px] font-semibold text-[#18181b] mb-2">Bill To</div>
-              <div class="text-[10.5px] leading-[1.42] text-[#6b7280] space-y-0.5 break-words">
-                <div id="docBillToName" class="font-medium text-[#4b5563]"></div>
-                <div id="docBillToContactName" class="hidden text-[10px] text-[#6b7280]"></div>
-                <div id="docBillToTax"></div>
-                <div id="docBillToAddress"></div>
-                <div id="docBillToPhone"></div>
-                <div id="docBillToEmail"></div>
-                <div id="docBillToWebsite"></div>
+              <!-- Блок логотипа -->
+              <div id="docLogoContainer" class="flex items-center justify-end min-h-[36px] max-w-[190px]">
+                <img id="docLogoImg" src="" alt="Logo" class="max-h-[44px] max-w-[175px] object-contain hidden" />
+                <span id="docLogoText" class="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] text-[#141416] uppercase leading-none">
+                  LOGO
+                </span>
               </div>
             </div>
 
-            <!-- From -->
-            <div class="pl-4 sm:pl-6">
-              <div id="docFromTitle" class="text-[10.5px] font-semibold text-[#18181b] mb-2">From</div>
-              <div class="text-[10.5px] leading-[1.42] text-[#6b7280] space-y-0.5 break-words">
-                <div id="docFromName" class="font-medium text-[#4b5563]"></div>
-                <div id="docFromContactName" class="hidden text-[10px] text-[#6b7280]"></div>
-                <div id="docFromTax"></div>
-                <div id="docFromAddress"></div>
-                <div id="docFromPhone"></div>
-                <div id="docFromEmail"></div>
-                <div id="docFromWebsite"></div>
+            <!-- Тонкая разделительная линия под шапкой -->
+            <div class="hairline-b mb-4"></div>
+
+            <!-- Даты инвойса и срока оплаты на одной горизонтальной линии -->
+            <div class="grid grid-cols-2 gap-6 mb-5 pb-4 hairline-b">
+              <div>
+                <div id="docIssueDateLabel" class="text-[10.5px] font-semibold text-[#18181b]">Invoice Date</div>
+                <div id="docIssueDateValue" class="text-[10.5px] text-[#6b7280] mt-0.5"></div>
+              </div>
+              <div>
+                <div id="docDueDateLabel" class="text-[10.5px] font-semibold text-[#18181b]">Payment Due Date</div>
+                <div id="docDueDateValue" class="text-[10.5px] text-[#6b7280] mt-0.5"></div>
+              </div>
+            </div>
+
+            <!-- Колонки Bill To и From -->
+            <div class="grid grid-cols-2 hairline-b pb-5 mb-5">
+              <!-- Bill To -->
+              <div class="pr-4 sm:pr-6 hairline-r">
+                <div id="docBillToTitle" class="text-[10.5px] font-semibold text-[#18181b] mb-2">Bill To</div>
+                <div class="text-[10.5px] leading-[1.42] text-[#6b7280] space-y-0.5 break-words">
+                  <div id="docBillToName" class="font-medium text-[#4b5563]"></div>
+                  <div id="docBillToContactName" class="hidden text-[10px] text-[#6b7280]"></div>
+                  <div id="docBillToTax"></div>
+                  <div id="docBillToAddress"></div>
+                  <div id="docBillToPhone"></div>
+                  <div id="docBillToEmail"></div>
+                  <div id="docBillToWebsite"></div>
+                </div>
+              </div>
+
+              <!-- From -->
+              <div class="pl-4 sm:pl-6">
+                <div id="docFromTitle" class="text-[10.5px] font-semibold text-[#18181b] mb-2">From</div>
+                <div class="text-[10.5px] leading-[1.42] text-[#6b7280] space-y-0.5 break-words">
+                  <div id="docFromName" class="font-medium text-[#4b5563]"></div>
+                  <div id="docFromContactName" class="hidden text-[10px] text-[#6b7280]"></div>
+                  <div id="docFromTax"></div>
+                  <div id="docFromAddress"></div>
+                  <div id="docFromPhone"></div>
+                  <div id="docFromEmail"></div>
+                  <div id="docFromWebsite"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -668,6 +685,7 @@
             <span id="docFooterEmail"></span>
           </div>
         </footer>
+        </div>
       </div>
     </section>
   </main>
@@ -1110,14 +1128,6 @@
           email: '',
           website: ''
         },
-        from: {
-          name: '',
-          tax: '',
-          address: '',
-          phone: '',
-          email: '',
-          website: ''
-        },
         currencySymbol: '€',
         currencyCode: 'EUR',
         vatRate: 0,
@@ -1128,14 +1138,14 @@
             id: 1,
             name: '',
             description: '',
-            quantity: '',
-            unitPrice: '',
+            quantity: 1,
+            unitPrice: 0,
             discountType: 'none',
             discountValue: 0
           }
         ],
         mobilePayEnabled: true,
-        mpTitle: '',
+        mpTitle: 'MobilPay',
         mpPhone: '',
         qrDataUrl: '',
         bank: {
@@ -1170,6 +1180,138 @@
         } catch (innerErr) {
           console.warn('Unable to persist state in localStorage:', innerErr);
         }
+      }
+    }
+
+    // Синхронизация визуального масштаба превью A4 под ширину контейнера (без искажения PDF)
+    function updateInvoicePreviewScale() {
+      const stage = document.getElementById('invoiceStage');
+      const sheet = document.getElementById('invoiceDocument');
+      if (!stage || !sheet) return;
+
+      const baseWidth = 794;
+      const baseHeight = Math.max(1123, sheet.scrollHeight);
+      const availableWidth = stage.clientWidth || baseWidth;
+      const scale = Math.min(1, availableWidth / baseWidth);
+
+      sheet.style.transform = `scale(${scale})`;
+      stage.style.height = `${Math.ceil(baseHeight * scale)}px`;
+    }
+
+    // Ожидание полной загрузки шрифтов и картинок внутри клона перед рендером PDF
+    async function waitForAssets(container) {
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise((resolve) => setTimeout(resolve, 1500))
+          ]);
+        } catch (_) {}
+      }
+      const imgs = Array.from(container.querySelectorAll('img'));
+      await Promise.all(imgs.map((img) => {
+        if (!img.src || img.classList.contains('hidden')) return Promise.resolve();
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise((resolve) => {
+          const done = () => resolve();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          setTimeout(done, 1500);
+        });
+      }));
+    }
+
+    // Экспорт инвойса в PDF файл (рендер чистого клона A4 1:1 без влияния scale/scroll/shadow)
+    async function exportInvoiceToPdf() {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      const sourceSheet = document.getElementById('invoiceDocument');
+      if (!sourceSheet) return;
+
+      const cleanNum = (state.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '');
+      const filename = `Invoice-${cleanNum || '00000'}.pdf`;
+
+      showToast(tUi.toastPdfGenerating, false);
+
+      // Создаем изолированный временный контейнер в реальном размере A4 (794px)
+      const exportHost = document.createElement('div');
+      exportHost.style.cssText = [
+        'position:fixed',
+        'left:0',
+        'top:0',
+        'width:794px',
+        'min-height:1123px',
+        'background:#ffffff',
+        'z-index:99999',
+        'opacity:0.001',
+        'pointer-events:none'
+      ].join(';');
+
+      const clone = sourceSheet.cloneNode(true);
+      clone.id = 'invoiceDocumentExportClone';
+      clone.style.cssText = [
+        'width:794px',
+        'min-height:1123px',
+        'transform:none',
+        'box-shadow:none',
+        'border:none',
+        'background:#ffffff',
+        'margin:0'
+      ].join(';');
+
+      exportHost.appendChild(clone);
+      document.body.appendChild(exportHost);
+
+      const sheetHeight = Math.max(1123, clone.scrollHeight);
+
+      const opt = {
+        margin: 0,
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          width: 794,
+          height: sheetHeight,
+          windowWidth: 794,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          scrollX: 0,
+          scrollY: 0
+        },
+        jsPDF: {
+          unit: 'px',
+          format: [794, sheetHeight],
+          hotfixes: ['px_scaling']
+        }
+      };
+
+      try {
+        if (typeof html2pdf !== 'function') {
+          throw new Error('html2pdf library is not loaded');
+        }
+        await waitForAssets(clone);
+        await new Promise((resolve, reject) => {
+          try {
+            const worker = html2pdf().set(opt).from(clone).save();
+            if (worker && typeof worker.then === 'function') {
+              worker.then(resolve, reject);
+            } else {
+              setTimeout(resolve, 600);
+            }
+          } catch (syncErr) {
+            reject(syncErr);
+          }
+        });
+        showToast(tUi.toastPdfReady, false);
+      } catch (err) {
+        console.error('PDF export error:', err);
+        showToast(tUi.toastPdfError, true);
+      } finally {
+        if (exportHost.parentNode) {
+          exportHost.parentNode.removeChild(exportHost);
+        }
+        updateInvoicePreviewScale();
       }
     }
 
@@ -1607,21 +1749,25 @@
     // Применение языка ТОЛЬКО к самому документу инвойса (state.invoiceLang)
     function applyInvoiceDocumentLanguage() {
       const tDoc = TRANSLATIONS[state.invoiceLang] || TRANSLATIONS.en;
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
 
-      document.getElementById('docTitle').textContent = tDoc.docTitle;
-      document.getElementById('docIssueDateLabel').textContent = tDoc.docIssueDate;
-      document.getElementById('docDueDateLabel').textContent = tDoc.docDueDate;
-      document.getElementById('docBillToTitle').textContent = tDoc.docBillTo;
-      document.getElementById('docFromTitle').textContent = tDoc.docFrom;
-      document.getElementById('docThProduct').textContent = tDoc.docThProduct;
-      document.getElementById('docThQty').textContent = tDoc.docThQty;
-      document.getElementById('docThUnitPrice').textContent = tDoc.docThUnitPrice;
-      document.getElementById('docThPrice').textContent = tDoc.docThPrice;
-      document.getElementById('docAmountLabel').textContent = tDoc.docAmount;
-      document.getElementById('docBankLabel').textContent = tDoc.docBank;
-      document.getElementById('docRecipientLabel').textContent = tDoc.docRecipient;
-      document.getElementById('docIbanLabel').textContent = tDoc.docIban;
-      document.getElementById('docBicLabel').textContent = tDoc.docBic;
+      setText('docTitle', tDoc.docTitle);
+      setText('docIssueDateLabel', tDoc.docIssueDate);
+      setText('docDueDateLabel', tDoc.docDueDate);
+      setText('docBillToTitle', tDoc.docBillTo);
+      setText('docFromTitle', tDoc.docFrom);
+      setText('docThProduct', tDoc.docThProduct);
+      setText('docThQty', tDoc.docThQty);
+      setText('docThUnitPrice', tDoc.docThUnitPrice);
+      setText('docThPrice', tDoc.docThPrice);
+      setText('docAmountLabel', tDoc.docAmount);
+      setText('docBankLabel', tDoc.docBank);
+      setText('docRecipientLabel', tDoc.docRecipient);
+      setText('docIbanLabel', tDoc.docIban);
+      setText('docBicLabel', tDoc.docBic);
     }
 
     // Установка языка самого инвойса (отдельно от интерфейса)
@@ -1796,6 +1942,8 @@
       document.getElementById('docFooterCompany').textContent = state.footer.company;
       document.getElementById('docFooterPhone').textContent = state.footer.phone;
       document.getElementById('docFooterEmail').textContent = state.footer.email;
+
+      updateInvoicePreviewScale();
     }
 
     // Чтение загруженного файла изображения (PNG, SVG, JPEG) через FileReader
@@ -1823,53 +1971,9 @@
       reader.readAsDataURL(file);
     }
 
-    // Экспорт инвойса в PDF файл
-    async function exportInvoiceToPdf() {
-      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
-      const element = document.getElementById('invoiceDocument');
-      const cleanNum = (state.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '');
-      const filename = `Invoice-${cleanNum || '00000'}.pdf`;
-
-      showToast(tUi.toastPdfGenerating, false);
-
-      const prevShadow = element.style.boxShadow;
-      element.style.boxShadow = 'none';
-
-      const opt = {
-        margin: 0,
-        filename: filename,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          letterRendering: true,
-          scrollY: 0
-        },
-        jsPDF: {
-          unit: 'mm',
-          format: 'a4',
-          orientation: 'portrait'
-        }
-      };
-
-      try {
-        if (typeof html2pdf !== 'function') {
-          throw new Error('html2pdf library is not loaded');
-        }
-        await html2pdf().set(opt).from(element).save();
-        element.style.boxShadow = prevShadow;
-        showToast(tUi.toastPdfReady, false);
-      } catch (err) {
-        element.style.boxShadow = prevShadow;
-        console.error('PDF export error:', err);
-        showToast(tUi.toastPdfError, true);
-      }
-    }
-
     // Глобальный перехват необработанных ошибок и отклонений промисов
     window.addEventListener('unhandledrejection', (event) => {
       event.preventDefault();
-      console.error('Unhandled promise rejection:', event.reason);
     });
 
     window.addEventListener('error', (event) => {
@@ -1897,7 +2001,17 @@
         });
       });
 
-      document.getElementById('btnCycleInvoiceLang').addEventListener('click', () => {
+      const bindClick = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', handler);
+      };
+
+      const bindChange = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', handler);
+      };
+
+      bindClick('btnCycleInvoiceLang', () => {
         const idx = SUPPORTED_LANGS.indexOf(state.invoiceLang);
         const nextLang = SUPPORTED_LANGS[(idx + 1) % SUPPORTED_LANGS.length];
         setInvoiceLanguage(nextLang);
@@ -1922,13 +2036,14 @@
           if (!computedDue) return;
 
           state.dueDate = computedDue;
-          document.getElementById('inputDueDate').value = state.dueDate;
+          const dueInput = document.getElementById('inputDueDate');
+          if (dueInput) dueInput.value = state.dueDate;
           renderInvoiceDocument();
           saveStateToStorage();
         });
       });
 
-      document.getElementById('logoFileInput').addEventListener('change', (e) => {
+      bindChange('logoFileInput', (e) => {
         const file = e.target.files?.[0];
         handleImageUpload(file, (dataUrl) => {
           state.logoDataUrl = dataUrl;
@@ -1938,13 +2053,13 @@
         e.target.value = '';
       });
 
-      document.getElementById('btnClearLogo').addEventListener('click', () => {
+      bindClick('btnClearLogo', () => {
         state.logoDataUrl = '';
         renderInvoiceDocument();
         saveStateToStorage();
       });
 
-      document.getElementById('qrFileInput').addEventListener('change', (e) => {
+      bindChange('qrFileInput', (e) => {
         const file = e.target.files?.[0];
         handleImageUpload(file, (dataUrl) => {
           state.qrDataUrl = dataUrl;
@@ -1954,19 +2069,19 @@
         e.target.value = '';
       });
 
-      document.getElementById('btnResetQr').addEventListener('click', () => {
+      bindClick('btnResetQr', () => {
         state.qrDataUrl = '';
         renderInvoiceDocument();
         saveStateToStorage();
       });
 
-      document.getElementById('toggleMobilePay').addEventListener('change', (e) => {
+      bindChange('toggleMobilePay', (e) => {
         state.mobilePayEnabled = e.target.checked;
         renderInvoiceDocument();
         saveStateToStorage();
       });
 
-      document.getElementById('btnAddItem').addEventListener('click', () => {
+      bindClick('btnAddItem', () => {
         const nextId = state.items.length ? Math.max(...state.items.map((i) => i.id)) + 1 : 1;
         state.items.push({
           id: nextId,
@@ -2036,7 +2151,7 @@
         el.addEventListener('change', handler);
       });
 
-      document.getElementById('btnReset').addEventListener('click', () => {
+      bindClick('btnReset', () => {
         const currentUiLang = state.uiLang;
         const currentInvoiceLang = state.invoiceLang;
         const currentTab = state.activeTab;
@@ -2058,10 +2173,12 @@
         showToast(tUi.toastReset, false);
       });
 
-      document.getElementById('btnDownloadPdf').addEventListener('click', () => {
-        exportInvoiceToPdf().catch((err) => {
-          console.error('PDF export promise rejected:', err);
-        });
+      bindClick('btnDownloadPdf', () => {
+        Promise.resolve()
+          .then(() => exportInvoiceToPdf())
+          .catch((err) => {
+            console.error('PDF export promise rejected:', err);
+          });
       });
     }
 
@@ -2074,7 +2191,17 @@
       applyInvoiceDocumentLanguage();
       renderItemsEditor();
       renderInvoiceDocument();
+      updateInvoicePreviewScale();
       saveStateToStorage();
+
+      window.addEventListener('resize', updateInvoicePreviewScale);
+      if (typeof ResizeObserver !== 'undefined') {
+        const stage = document.getElementById('invoiceStage');
+        if (stage) {
+          const ro = new ResizeObserver(updateInvoicePreviewScale);
+          ro.observe(stage);
+        }
+      }
     }
 
     window.addEventListener('DOMContentLoaded', init);
