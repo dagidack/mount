@@ -716,6 +716,7 @@
         itemsHeading: 'Products & Services',
         addItemBtn: 'Add item',
         itemNamePh: 'Item name',
+        itemDescPh: 'Description (optional)',
         itemQtyPh: 'Qty',
         itemPricePh: 'Unit price',
         mobilePayToggleTitle: 'MobilePay system',
@@ -790,6 +791,7 @@
         itemsHeading: 'Tuotteet ja palvelut',
         addItemBtn: 'Lisää rivi',
         itemNamePh: 'Tuote / palvelu',
+        itemDescPh: 'Kuvaus (valinnainen)',
         itemQtyPh: 'Määrä',
         itemPricePh: 'Yksikköhinta',
         mobilePayToggleTitle: 'MobilePay-järjestelmä',
@@ -864,6 +866,7 @@
         itemsHeading: 'Produkter & tjänster',
         addItemBtn: 'Lägg till rad',
         itemNamePh: 'Artikelnamn',
+        itemDescPh: 'Beskrivning (valfritt)',
         itemQtyPh: 'Antal',
         itemPricePh: 'À-pris',
         mobilePayToggleTitle: 'MobilePay-system',
@@ -938,6 +941,7 @@
         itemsHeading: 'Товары и услуги',
         addItemBtn: 'Добавить строку',
         itemNamePh: 'Название позиции',
+        itemDescPh: 'Описание (необязательно)',
         itemQtyPh: 'Кол-во',
         itemPricePh: 'Цена за ед.',
         mobilePayToggleTitle: 'Система MobilePay',
@@ -1012,6 +1016,7 @@
         itemsHeading: 'Товари та послуги',
         addItemBtn: 'Додати рядок',
         itemNamePh: 'Назва позиції',
+        itemDescPh: 'Опис (необов’язково)',
         itemQtyPh: 'К-сть',
         itemPricePh: 'Ціна за од.',
         mobilePayToggleTitle: 'Система MobilePay',
@@ -1122,6 +1127,7 @@
           {
             id: 1,
             name: '',
+            description: '',
             quantity: '',
             unitPrice: '',
             discountType: 'none',
@@ -1210,6 +1216,7 @@
             ? parsed.items.map((it, idx) => ({
                 id: it?.id ?? idx + 1,
                 name: it?.name ?? '',
+                description: it?.description ?? '',
                 quantity: it?.quantity ?? '',
                 unitPrice: it?.unitPrice ?? '',
                 discountType: ['none', 'percent', 'fixed'].includes(it?.discountType) ? it.discountType : 'none',
@@ -1414,6 +1421,13 @@
             placeholder="${escapeHtml(tUi.itemNamePh)}"
             class="w-full px-3 py-1.5 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none"
           />
+          <textarea
+            rows="2"
+            data-item-field="description"
+            data-item-id="${item.id}"
+            placeholder="${escapeHtml(tUi.itemDescPh)}"
+            class="w-full px-3 py-1.5 text-xs bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none resize-y"
+          >${escapeHtml(item.description || '')}</textarea>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] text-zinc-500 mb-0.5">${escapeHtml(tUi.itemQtyPh)}</label>
@@ -1470,7 +1484,7 @@
         container.appendChild(row);
       });
 
-      container.querySelectorAll('input[data-item-id], select[data-item-id]').forEach((input) => {
+      container.querySelectorAll('input[data-item-id], textarea[data-item-id], select[data-item-id]').forEach((input) => {
         const handler = (e) => {
           const id = Number(e.target.dataset.itemId);
           const field = e.target.dataset.itemField;
@@ -1479,6 +1493,8 @@
 
           if (field === 'name') {
             target.name = e.target.value;
+          } else if (field === 'description') {
+            target.description = e.target.value;
           } else if (field === 'discountType') {
             target.discountType = e.target.value;
           } else if (field === 'quantity') {
@@ -1700,13 +1716,17 @@
         const qty = Number(item.quantity) || 0;
         const unitPrice = Number(item.unitPrice) || 0;
         const { discount, net } = calculateItemTotals(item);
+        const descText = String(item.description || '').trim();
+        const descSubline = descText
+          ? `<div class="text-[11.5px] leading-[1.45] text-[#6b7280] mt-0.5 whitespace-pre-line">${escapeHtml(descText)}</div>`
+          : '';
         const discountSubline = discount > 0
           ? `<div class="text-[11px] text-[#6b7280] mt-0.5">${escapeHtml(tDoc.docDiscount)}: -${escapeHtml(sym)} ${formatMoney(discount)}</div>`
           : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td class="py-3.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}${discountSubline}</td>
+          <td class="py-3.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}${descSubline}${discountSubline}</td>
           <td class="py-3.5 px-2 text-[#4b5563] tabular-nums">${escapeHtml(qty)}</td>
           <td class="py-3.5 px-2 text-right text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(unitPrice)}</td>
           <td class="py-3.5 pl-2 text-right font-medium text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(net)}</td>
@@ -1936,6 +1956,7 @@
         state.items.push({
           id: nextId,
           name: '',
+          description: '',
           quantity: 1,
           unitPrice: 0,
           discountType: 'none',
