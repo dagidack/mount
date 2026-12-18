@@ -331,6 +331,7 @@
             <h3 id="uiSectionBillTo" class="text-[11px] font-bold uppercase tracking-widest text-zinc-800">Получатель счета (Bill To)</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input id="inputBillToName" type="text" placeholder="Name" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputBillToContactName" type="text" placeholder="Contact / Attn (optional)" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
               <input id="inputBillToTax" type="text" placeholder="Y-tunnus / ID" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
               <input id="inputBillToAddress" type="text" placeholder="Address" class="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
               <input id="inputBillToPhone" type="text" placeholder="Phone" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
@@ -344,6 +345,7 @@
             <h3 id="uiSectionFrom" class="text-[11px] font-bold uppercase tracking-widest text-zinc-800">Отправитель (From)</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input id="inputFromName" type="text" placeholder="Name" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
+              <input id="inputFromContactName" type="text" placeholder="Contact / Attn (optional)" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
               <input id="inputFromTax" type="text" placeholder="Y-tunnus / ID" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
               <input id="inputFromAddress" type="text" placeholder="Address" class="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
               <input id="inputFromPhone" type="text" placeholder="Phone" class="px-3 py-2 text-sm bg-white rounded-sm border border-zinc-200 focus:border-[#111111] focus:outline-none" />
@@ -542,6 +544,7 @@
               <div id="docBillToTitle" class="text-[12.5px] font-semibold text-[#18181b] mb-2.5">Bill To</div>
               <div class="text-[12.5px] leading-[1.55] text-[#6b7280] space-y-0.5 break-words">
                 <div id="docBillToName" class="font-medium text-[#4b5563]"></div>
+                <div id="docBillToContactName" class="hidden text-[12px] text-[#6b7280]"></div>
                 <div id="docBillToTax"></div>
                 <div id="docBillToAddress"></div>
                 <div id="docBillToPhone"></div>
@@ -555,6 +558,7 @@
               <div id="docFromTitle" class="text-[12.5px] font-semibold text-[#18181b] mb-2.5">From</div>
               <div class="text-[12.5px] leading-[1.55] text-[#6b7280] space-y-0.5 break-words">
                 <div id="docFromName" class="font-medium text-[#4b5563]"></div>
+                <div id="docFromContactName" class="hidden text-[12px] text-[#6b7280]"></div>
                 <div id="docFromTax"></div>
                 <div id="docFromAddress"></div>
                 <div id="docFromPhone"></div>
@@ -1085,6 +1089,16 @@
         dueDate: '',
         billTo: {
           name: '',
+          contactName: '',
+          tax: '',
+          address: '',
+          phone: '',
+          email: '',
+          website: ''
+        },
+        from: {
+          name: '',
+          contactName: '',
           tax: '',
           address: '',
           phone: '',
@@ -1338,6 +1352,7 @@
       document.getElementById('inputDueDate').value = state.dueDate;
 
       document.getElementById('inputBillToName').value = state.billTo.name;
+      document.getElementById('inputBillToContactName').value = state.billTo.contactName || '';
       document.getElementById('inputBillToTax').value = state.billTo.tax;
       document.getElementById('inputBillToAddress').value = state.billTo.address;
       document.getElementById('inputBillToPhone').value = state.billTo.phone;
@@ -1345,6 +1360,7 @@
       document.getElementById('inputBillToWebsite').value = state.billTo.website;
 
       document.getElementById('inputFromName').value = state.from.name;
+      document.getElementById('inputFromContactName').value = state.from.contactName || '';
       document.getElementById('inputFromTax').value = state.from.tax;
       document.getElementById('inputFromAddress').value = state.from.address;
       document.getElementById('inputFromPhone').value = state.from.phone;
@@ -1656,6 +1672,10 @@
       document.getElementById('docDueDateValue').textContent = state.dueDate;
 
       document.getElementById('docBillToName').textContent = state.billTo.name;
+      const billToContactEl = document.getElementById('docBillToContactName');
+      const billToContact = (state.billTo.contactName || '').trim();
+      billToContactEl.textContent = billToContact;
+      billToContactEl.classList.toggle('hidden', !billToContact);
       document.getElementById('docBillToTax').textContent = state.billTo.tax;
       document.getElementById('docBillToAddress').textContent = state.billTo.address;
       document.getElementById('docBillToPhone').textContent = state.billTo.phone;
@@ -1663,6 +1683,10 @@
       document.getElementById('docBillToWebsite').textContent = state.billTo.website;
 
       document.getElementById('docFromName').textContent = state.from.name;
+      const fromContactEl = document.getElementById('docFromContactName');
+      const fromContact = (state.from.contactName || '').trim();
+      fromContactEl.textContent = fromContact;
+      fromContactEl.classList.toggle('hidden', !fromContact);
       document.getElementById('docFromTax').textContent = state.from.tax;
       document.getElementById('docFromAddress').textContent = state.from.address;
       document.getElementById('docFromPhone').textContent = state.from.phone;
@@ -1929,6 +1953,7 @@
         ['inputDueDate', (v) => (state.dueDate = v)],
 
         ['inputBillToName', (v) => (state.billTo.name = v)],
+        ['inputBillToContactName', (v) => (state.billTo.contactName = v)],
         ['inputBillToTax', (v) => (state.billTo.tax = v)],
         ['inputBillToAddress', (v) => (state.billTo.address = v)],
         ['inputBillToPhone', (v) => (state.billTo.phone = v)],
@@ -1936,6 +1961,7 @@
         ['inputBillToWebsite', (v) => (state.billTo.website = v)],
 
         ['inputFromName', (v) => (state.from.name = v)],
+        ['inputFromContactName', (v) => (state.from.contactName = v)],
         ['inputFromTax', (v) => (state.from.tax = v)],
         ['inputFromAddress', (v) => (state.from.address = v)],
         ['inputFromPhone', (v) => (state.from.phone = v)],
