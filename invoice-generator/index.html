@@ -218,6 +218,17 @@
 
         <button
           type="button"
+          id="btnDownloadPng"
+          class="px-3.5 py-2 rounded-sm text-xs font-semibold tracking-wide uppercase text-[#111111] bg-white hover:bg-zinc-100 border border-zinc-300 active:scale-[0.99] transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="uiDownloadPngBtn">Скачать PNG</span>
+        </button>
+
+        <button
+          type="button"
           id="btnDownloadPdf"
           class="px-4 py-2 rounded-sm text-xs font-semibold tracking-wide uppercase text-white bg-[#111111] hover:bg-zinc-800 active:scale-[0.99] transition flex items-center gap-2"
         >
@@ -720,6 +731,7 @@
         uiLangLabel: 'UI:',
         invoiceLangLabel: 'Invoice:',
         resetBtn: 'Reset',
+        downloadPngBtn: 'Download PNG',
         downloadPdfBtn: 'Download PDF',
         tabGeneral: 'General & Logo',
         tabItems: 'Items & VAT',
@@ -784,6 +796,9 @@
         docIban: 'IBAN',
         docBic: 'BIC',
         defaultNote: 'Please make payment within 14 days of receiving this invoice.',
+        toastPngGenerating: 'Generating PNG...',
+        toastPngReady: 'PNG downloaded successfully!',
+        toastPngError: 'Failed to generate PNG',
         toastPdfGenerating: 'Generating PDF...',
         toastPdfReady: 'PDF downloaded successfully!',
         toastPdfError: 'Failed to generate PDF',
@@ -797,70 +812,14 @@
         uiLangLabel: 'Käyttöliittymä:',
         invoiceLangLabel: 'Lasku:',
         resetBtn: 'Palauta',
+        downloadPngBtn: 'Lataa PNG',
         downloadPdfBtn: 'Lataa PDF',
         tabGeneral: 'Perustiedot ja logo',
-        tabItems: 'Tuotteet ja ALV',
-        tabPayment: 'Maksu ja QR',
-        logoLabel: 'Logo (PNG, SVG, JPEG)',
-        removeLogo: 'Poista logo',
-        uploadLogoText: 'Valitse logotiedosto...',
-        logoTextFallbackLabel: 'Logoteksti (jos kuvaa ei ole ladattu)',
-        invoiceNumberLabel: 'Laskun numero',
-        issueDateLabel: 'Laskun päivämäärä',
-        dueDateLabel: 'Eräpäivä',
-        lateInterestLabel: 'Viivästyskorko (%)',
-        lateInterestHint: 'Vain prosentteina (esim. 9.5 tai 10.5)',
-        sectionBillTo: 'Laskutettava (Bill To)',
-        sectionFrom: 'Lähettäjä (From)',
-        noteLabel: 'Maksuhuomautus',
-        footerCompanyLabel: 'Alatunniste: Yritys',
-        footerPhoneLabel: 'Alatunniste: Puhelin',
-        footerEmailLabel: 'Alatunniste: Sähköposti',
-        currencySymbolLabel: 'Valuuttamerkki',
-        currencyCodeLabel: 'Valuuttakoodi',
-        vatRateLabel: 'ALV-prosentti (%)',
-        globalDiscountTypeLabel: 'Laskun alennuksen tyyppi',
-        globalDiscountValueLabel: 'Alennus koko summasta',
-        discountNoneOpt: 'Ei alennusta',
-        discountPercentOpt: 'Prosentti (%)',
-        discountFixedOpt: 'Kiinteä summa',
-        itemDiscountLabel: 'Alennus',
-        itemsHeading: 'Tuotteet ja palvelut',
-        addItemBtn: 'Lisää rivi',
-        itemNamePh: 'Tuote / palvelu',
-        itemDescPh: 'Kuvaus (valinnainen)',
-        itemQtyPh: 'Määrä',
-        itemPricePh: 'Yksikköhinta',
-        mobilePayToggleTitle: 'MobilePay-järjestelmä',
-        mobilePayToggleDesc: 'Näytä tai piilota MobilePay ja QR-koodi laskussa',
-        mpLabelTitle: 'Maksutavan nimi',
-        mpPhoneTitle: 'MobilePay-numero / tunnus',
-        qrUploadLabel: 'Oma QR-koodi (punaisen neliön tilalle)',
-        resetQrBtn: 'Nollaa QR',
-        uploadQrText: 'Lataa oma QR-koodi (PNG, JPG, SVG)...',
-        qrHint: 'Oletuksena näkyy punainen paikkamerkki kuten mallissa — lataa oma QR-koodisi.',
-        bankHeading: 'Pankkitiedot',
-        bankNameLabel: 'Pankki',
-        recipientLabel: 'Maksun saaja',
-        ibanLabel: 'IBAN',
-        bicLabel: 'BIC',
-        docTitle: 'LASKU',
-        docIssueDate: 'Laskun päivämäärä',
-        docDueDate: 'Eräpäivä',
-        docBillTo: 'Laskutettava',
-        docFrom: 'Lähettäjä',
-        docThProduct: 'Tuote / Palvelu',
-        docThQty: 'Määrä',
-        docThUnitPrice: 'Yksikköhinta',
-        docThPrice: 'Hinta',
-        docDiscount: 'Alennus',
-        docVat: 'ALV',
-        docAmount: 'Yhteensä',
-        docBank: 'Pankki',
-        docRecipient: 'Maksun saaja',
-        docIban: 'IBAN',
-        docBic: 'BIC',
+<!-- ... existing code ... ... -->
         defaultNote: 'Maksa lasku 14 päivän kuluessa laskun vastaanottamisesta.',
+        toastPngGenerating: 'Luodaan PNG-tiedostoa...',
+        toastPngReady: 'PNG ladattu onnistuneesti!',
+        toastPngError: 'PNG-tiedoston luonti epäonnistui',
         toastPdfGenerating: 'Luodaan PDF-tiedostoa...',
         toastPdfReady: 'PDF ladattu onnistuneesti!',
         toastPdfError: 'PDF-tiedoston luonti epäonnistui',
@@ -874,6 +833,7 @@
         uiLangLabel: 'Gränssnitt:',
         invoiceLangLabel: 'Faktura:',
         resetBtn: 'Återställ',
+        downloadPngBtn: 'Ladda ner PNG',
         downloadPdfBtn: 'Ladda ner PDF',
         tabGeneral: 'Allmänt & logotyp',
         tabItems: 'Rader & moms',
@@ -938,6 +898,9 @@
         docIban: 'IBAN',
         docBic: 'BIC',
         defaultNote: 'Vänligen betala inom 14 dagar efter mottagandet av denna faktura.',
+        toastPngGenerating: 'Skapar PNG...',
+        toastPngReady: 'PNG nedladdad!',
+        toastPngError: 'Kunde inte skapa PNG',
         toastPdfGenerating: 'Skapar PDF...',
         toastPdfReady: 'PDF nedladdad!',
         toastPdfError: 'Kunde inte skapa PDF',
@@ -951,6 +914,7 @@
         uiLangLabel: 'Интерфейс:',
         invoiceLangLabel: 'Инвойс:',
         resetBtn: 'Сбросить',
+        downloadPngBtn: 'Скачать PNG',
         downloadPdfBtn: 'Скачать PDF',
         tabGeneral: 'Основное и лого',
         tabItems: 'Позиции и НДС',
@@ -1015,6 +979,9 @@
         docIban: 'IBAN',
         docBic: 'BIC',
         defaultNote: 'Пожалуйста, оплатите счет в течение 14 дней с момента получения.',
+        toastPngGenerating: 'Формируем PNG-файл...',
+        toastPngReady: 'PNG успешно скачан!',
+        toastPngError: 'Ошибка при создании PNG',
         toastPdfGenerating: 'Формируем PDF-файл...',
         toastPdfReady: 'PDF успешно скачан!',
         toastPdfError: 'Ошибка при создании PDF',
@@ -1028,6 +995,7 @@
         uiLangLabel: 'Інтерфейс:',
         invoiceLangLabel: 'Інвойс:',
         resetBtn: 'Скинути',
+        downloadPngBtn: 'Завантажити PNG',
         downloadPdfBtn: 'Завантажити PDF',
         tabGeneral: 'Основне та лого',
         tabItems: 'Позиції та ПДВ',
@@ -1092,6 +1060,9 @@
         docIban: 'IBAN',
         docBic: 'BIC',
         defaultNote: 'Будь ласка, оплатіть рахунок протягом 14 днів з моменту отримання.',
+        toastPngGenerating: 'Формуємо PNG-файл...',
+        toastPngReady: 'PNG успішно завантажено!',
+        toastPngError: 'Помилка під час створення PNG',
         toastPdfGenerating: 'Формуємо PDF-файл...',
         toastPdfReady: 'PDF успішно завантажено!',
         toastPdfError: 'Помилка під час створення PDF',
@@ -1628,6 +1599,7 @@
       document.getElementById('uiLangLabel').textContent = tUi.uiLangLabel;
       document.getElementById('invoiceLangLabel').textContent = tUi.invoiceLangLabel;
       document.getElementById('uiResetBtn').textContent = tUi.resetBtn;
+      document.getElementById('uiDownloadPngBtn').textContent = tUi.downloadPngBtn;
       document.getElementById('uiDownloadPdfBtn').textContent = tUi.downloadPdfBtn;
 
       document.getElementById('uiTabGeneral').textContent = tUi.tabGeneral;
@@ -1810,90 +1782,91 @@
         const unitPrice = Number(item.unitPrice) || 0;
         const { discount, net } = calculateItemTotals(item);
         const descText = String(item.description || '').trim();
-        const descSubline = descText
-          ? `<div class="text-[9.5px] leading-[1.35] text-[#6b7280] mt-0.5 whitespace-pre-line">${escapeHtml(descText)}</div>`
-          : '';
-        const discountSubline = discount > 0
-          ? `<div class="text-[9px] text-[#6b7280] mt-0.5">${escapeHtml(tDoc.docDiscount)}: -${escapeHtml(sym)} ${formatMoney(discount)}</div>`
-          : '';
+    // Экспорт инвойса в PNG файл (рендер чистого клона A4 1:1 с высоким разрешением)
+    async function exportInvoiceToPng() {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      const sourceSheet = document.getElementById('invoiceDocument');
+      if (!sourceSheet) return;
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="py-2.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}${descSubline}${discountSubline}</td>
-          <td class="py-2.5 px-2 text-[#4b5563] tabular-nums">${escapeHtml(qty)}</td>
-          <td class="py-2.5 px-2 text-right text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(unitPrice)}</td>
-          <td class="py-2.5 pl-2 text-right font-medium text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(net)}</td>
-        `;
-        tbody.appendChild(tr);
-      });
+      const cleanNum = (state.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '');
+      const filename = `Invoice-${cleanNum || '00000'}.png`;
 
-      const { globalDiscount, vatRate, vatAmount, totalAmount } = calculateTotals();
-      const discountRow = document.getElementById('docDiscountRow');
-      if (globalDiscount > 0) {
-        discountRow.classList.remove('hidden');
-        const gLabel = state.globalDiscountType === 'percent'
-          ? `${tDoc.docDiscount} (${Number(state.globalDiscountValue) || 0}%)`
-          : tDoc.docDiscount;
-        document.getElementById('docDiscountLabel').textContent = gLabel;
-        document.getElementById('docDiscountValue').textContent = `- ${sym} ${formatMoney(globalDiscount)}`;
-      } else {
-        discountRow.classList.add('hidden');
+      showToast(tUi.toastPngGenerating, false);
+
+      const exportHost = document.createElement('div');
+      exportHost.style.cssText = [
+        'position:fixed',
+        'left:0',
+        'top:0',
+        'width:794px',
+        'min-height:1123px',
+        'background:#ffffff',
+        'z-index:99999',
+        'opacity:0.001',
+        'pointer-events:none'
+      ].join(';');
+
+      const clone = sourceSheet.cloneNode(true);
+      clone.id = 'invoiceDocumentPngClone';
+      clone.style.cssText = [
+        'width:794px',
+        'min-height:1123px',
+        'transform:none',
+        'box-shadow:none',
+        'border:none',
+        'background:#ffffff',
+        'margin:0'
+      ].join(';');
+
+      exportHost.appendChild(clone);
+      document.body.appendChild(exportHost);
+
+      const sheetHeight = Math.max(1123, clone.scrollHeight);
+
+      try {
+        if (typeof html2pdf !== 'function' || typeof html2pdf().from(clone).toCanvas !== 'function') {
+          throw new Error('Canvas renderer is not available');
+        }
+        await waitForAssets(clone);
+        const canvas = await html2pdf()
+          .set({
+            html2canvas: {
+              scale: 2,
+              width: 794,
+              height: sheetHeight,
+              windowWidth: 794,
+              backgroundColor: '#ffffff',
+              useCORS: true,
+              allowTaint: true,
+              logging: false,
+              scrollX: 0,
+              scrollY: 0
+            }
+          })
+          .from(clone)
+          .toCanvas()
+          .get('canvas');
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        showToast(tUi.toastPngReady, false);
+      } catch (err) {
+        console.error('PNG export error:', err);
+        showToast(tUi.toastPngError, true);
+      } finally {
+        if (exportHost.parentNode) {
+          exportHost.parentNode.removeChild(exportHost);
+        }
+        updateInvoicePreviewScale();
       }
-
-      const formattedRate = Number.isInteger(vatRate) ? vatRate : vatRate.toFixed(1);
-      document.getElementById('docVatLabel').textContent = `${tDoc.docVat} (${formattedRate}%)`;
-      document.getElementById('docVatValue').textContent = `${sym} ${formatMoney(vatAmount)}`;
-      document.getElementById('docAmountValue').textContent = `${code}${sym} ${formatMoney(totalAmount)}`;
-
-      const mpBlock = document.getElementById('docMobilePayBlock');
-      const mpDivider = document.getElementById('docPaymentDivider');
-      const mpControls = document.getElementById('mobilePayControls');
-
-      if (state.mobilePayEnabled) {
-        mpBlock.classList.remove('hidden');
-        mpDivider.classList.remove('hidden');
-        mpControls.classList.remove('opacity-50', 'pointer-events-none');
-      } else {
-        mpBlock.classList.add('hidden');
-        mpDivider.classList.add('hidden');
-        mpControls.classList.add('opacity-50', 'pointer-events-none');
-      }
-
-      document.getElementById('docMpTitle').textContent = state.mpTitle || 'MobilPay';
-      document.getElementById('docMpPhone').textContent = state.mpPhone || '';
-
-      const qrBox = document.getElementById('docQrBox');
-      const qrImg = document.getElementById('docQrImg');
-      const btnResetQr = document.getElementById('btnResetQr');
-
-      if (state.qrDataUrl) {
-        qrBox.classList.remove('bg-[#ff0000]');
-        qrBox.classList.add('bg-white', 'border', 'border-zinc-200');
-        qrImg.src = state.qrDataUrl;
-        qrImg.classList.remove('hidden');
-        btnResetQr.classList.remove('hidden');
-      } else {
-        qrBox.classList.add('bg-[#ff0000]');
-        qrBox.classList.remove('bg-white', 'border', 'border-zinc-200');
-        qrImg.src = '';
-        qrImg.classList.add('hidden');
-        btnResetQr.classList.add('hidden');
-      }
-
-      document.getElementById('docBankValue').textContent = state.bank.name;
-      document.getElementById('docRecipientValue').textContent = state.bank.recipient;
-      document.getElementById('docIbanValue').textContent = state.bank.iban;
-      document.getElementById('docBicValue').textContent = state.bank.bic;
-
-      document.getElementById('docNoteText').textContent = state.note;
-      document.getElementById('docFooterCompany').textContent = state.footer.company;
-      document.getElementById('docFooterPhone').textContent = state.footer.phone;
-      document.getElementById('docFooterEmail').textContent = state.footer.email;
-
-      updateInvoicePreviewScale();
     }
 
-    // Чтение загруженного файла изображения (PNG, SVG, JPEG) через FileReader
     // Экспорт инвойса в PDF файл (рендер чистого клона A4 1:1 без влияния scale/scroll/shadow)
     async function exportInvoiceToPdf() {
       const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
@@ -2189,12 +2162,12 @@
         setActiveTab(state.activeTab);
         applyInterfaceLanguage();
         applyInvoiceDocumentLanguage();
-        renderItemsEditor();
-        renderInvoiceDocument();
-        saveStateToStorage();
-
-        const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
-        showToast(tUi.toastReset, false);
+      bindClick('btnDownloadPng', () => {
+        Promise.resolve()
+          .then(() => exportInvoiceToPng())
+          .catch((err) => {
+            console.error('PNG export promise rejected:', err);
+          });
       });
 
       bindClick('btnDownloadPdf', () => {
