@@ -1971,6 +1971,91 @@
     }
 
     // Экспорт инвойса в PNG файл (рендер чистого клона A4 1:1 с высоким разрешением)
+    async function renderInvoiceCanvas(sourceSheet) {
+      const sheetHeight = Math.max(1123, sourceSheet.scrollHeight);
+
+      const exportHost = document.createElement('div');
+      exportHost.style.cssText = [
+        'position:fixed',
+        'left:-10000px',
+        'top:0',
+        'width:794px',
+        `height:${sheetHeight}px`,
+        'background:#ffffff',
+        'overflow:hidden',
+        'pointer-events:none',
+        'z-index:-1'
+      ].join(';');
+
+      const clone = sourceSheet.cloneNode(true);
+      clone.id = 'invoiceDocumentExportClone';
+      clone.style.cssText = [
+        'width:794px',
+        `min-height:${sheetHeight}px`,
+        'height:auto',
+        'transform:none',
+        'box-shadow:none',
+        'border:none',
+        'background:#ffffff',
+        'margin:0',
+        'opacity:1',
+        'position:relative'
+      ].join(';');
+
+      exportHost.appendChild(clone);
+      document.body.appendChild(exportHost);
+
+      try {
+        if (typeof html2pdf !== 'function') {
+          throw new Error('html2pdf library is not loaded');
+        }
+        await waitForAssets(clone);
+
+        const worker = html2pdf()
+          .set({
+            margin: 0,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: {
+              scale: 2,
+              width: 794,
+              height: sheetHeight,
+              windowWidth: 794,
+              windowHeight: sheetHeight,
+              x: 0,
+              y: 0,
+              backgroundColor: '#ffffff',
+              useCORS: true,
+              allowTaint: true,
+              logging: false,
+              scrollX: 0,
+              scrollY: 0,
+              onclone: (clonedDoc) => {
+                const clonedSheet = clonedDoc.getElementById('invoiceDocumentExportClone');
+                if (clonedSheet) {
+                  clonedSheet.style.transform = 'none';
+                  clonedSheet.style.opacity = '1';
+                }
+              }
+            },
+            jsPDF: {
+              unit: 'px',
+              format: [794, sheetHeight],
+              hotfixes: ['px_scaling']
+            }
+          })
+          .from(clone)
+          .toCanvas();
+
+        const canvas = await worker.get('canvas');
+        return { canvas, sheetHeight };
+      } finally {
+        if (exportHost.parentNode) {
+          exportHost.parentNode.removeChild(exportHost);
+        }
+        updateInvoicePreviewScale();
+      }
+    }
+
     async function exportInvoiceToPng() {
       const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
       const sourceSheet = document.getElementById('invoiceDocument');
@@ -1981,60 +2066,8 @@
 
       showToast(tUi.toastPngGenerating, false);
 
-      const exportHost = document.createElement('div');
-      exportHost.style.cssText = [
-        'position:fixed',
-        'left:0',
-        'top:0',
-        'width:794px',
-        'min-height:1123px',
-        'background:#ffffff',
-        'z-index:99999',
-        'opacity:0.001',
-        'pointer-events:none'
-      ].join(';');
-
-      const clone = sourceSheet.cloneNode(true);
-      clone.id = 'invoiceDocumentPngClone';
-      clone.style.cssText = [
-        'width:794px',
-        'min-height:1123px',
-        'transform:none',
-        'box-shadow:none',
-        'border:none',
-        'background:#ffffff',
-        'margin:0'
-      ].join(';');
-
-      exportHost.appendChild(clone);
-      document.body.appendChild(exportHost);
-
-      const sheetHeight = Math.max(1123, clone.scrollHeight);
-
       try {
-        if (typeof html2pdf !== 'function' || typeof html2pdf().from(clone).toCanvas !== 'function') {
-          throw new Error('Canvas renderer is not available');
-        }
-        await waitForAssets(clone);
-        const canvas = await html2pdf()
-          .set({
-            html2canvas: {
-              scale: 2,
-              width: 794,
-              height: sheetHeight,
-              windowWidth: 794,
-              backgroundColor: '#ffffff',
-              useCORS: true,
-              allowTaint: true,
-              logging: false,
-              scrollX: 0,
-              scrollY: 0
-            }
-          })
-          .from(clone)
-          .toCanvas()
-          .get('canvas');
-
+        const { canvas } = await renderInvoiceCanvas(sourceSheet);
         const dataUrl = canvas.toDataURL('image/png');
         const link = document.createElement('a');
         link.href = dataUrl;
@@ -2047,11 +2080,6 @@
       } catch (err) {
         console.error('PNG export error:', err);
         showToast(tUi.toastPngError, true);
-      } finally {
-        if (exportHost.parentNode) {
-          exportHost.parentNode.removeChild(exportHost);
-        }
-        updateInvoicePreviewScale();
       }
     }
 
@@ -2066,85 +2094,41 @@
 
       showToast(tUi.toastPdfGenerating, false);
 
-      const exportHost = document.createElement('div');
-      exportHost.style.cssText = [
-        'position:fixed',
-        'left:0',
-        'top:0',
-        'width:794px',
-        'min-height:1123px',
-        'background:#ffffff',
-        'z-index:99999',
-        'opacity:0.001',
-        'pointer-events:none'
-      ].join(';');
-
-      const clone = sourceSheet.cloneNode(true);
-      clone.id = 'invoiceDocumentExportClone';
-      clone.style.cssText = [
-        'width:794px',
-        'min-height:1123px',
-        'transform:none',
-        'box-shadow:none',
-        'border:none',
-        'background:#ffffff',
-        'margin:0'
-      ].join(';');
-
-      exportHost.appendChild(clone);
-      document.body.appendChild(exportHost);
-
-      const sheetHeight = Math.max(1123, clone.scrollHeight);
-
-      const opt = {
-        margin: 0,
-        filename: filename,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          width: 794,
-          height: sheetHeight,
-          windowWidth: 794,
-          backgroundColor: '#ffffff',
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          scrollX: 0,
-          scrollY: 0
-        },
-        jsPDF: {
-          unit: 'px',
-          format: [794, sheetHeight],
-          hotfixes: ['px_scaling']
-        }
-      };
-
       try {
-        if (typeof html2pdf !== 'function') {
-          throw new Error('html2pdf library is not loaded');
+        const { canvas, sheetHeight } = await renderInvoiceCanvas(sourceSheet);
+        const jsPdfCtor = window.jspdf?.jsPDF || html2pdf().get('jsPDF')?.constructor;
+        const imgData = canvas.toDataURL('image/jpeg', 0.98);
+
+        if (jsPdfCtor) {
+          const pdf = new jsPdfCtor({
+            orientation: sheetHeight > 794 ? 'portrait' : 'landscape',
+            unit: 'px',
+            format: [794, sheetHeight],
+            hotfixes: ['px_scaling']
+          });
+          pdf.addImage(imgData, 'JPEG', 0, 0, 794, sheetHeight);
+          pdf.save(filename);
+        } else {
+          await html2pdf()
+            .set({
+              margin: 0,
+              filename,
+              image: { type: 'jpeg', quality: 0.98 },
+              jsPDF: {
+                unit: 'px',
+                format: [794, sheetHeight],
+                hotfixes: ['px_scaling']
+              }
+            })
+            .from(canvas)
+            .toImg()
+            .save();
         }
-        await waitForAssets(clone);
-        await new Promise((resolve, reject) => {
-          try {
-            const worker = html2pdf().set(opt).from(clone).save();
-            if (worker && typeof worker.then === 'function') {
-              worker.then(resolve, reject);
-            } else {
-              setTimeout(resolve, 600);
-            }
-          } catch (syncErr) {
-            reject(syncErr);
-          }
-        });
+
         showToast(tUi.toastPdfReady, false);
       } catch (err) {
         console.error('PDF export error:', err);
         showToast(tUi.toastPdfError, true);
-      } finally {
-        if (exportHost.parentNode) {
-          exportHost.parentNode.removeChild(exportHost);
-        }
-        updateInvoicePreviewScale();
       }
     }
 
