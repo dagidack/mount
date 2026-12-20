@@ -1782,6 +1782,116 @@
         const unitPrice = Number(item.unitPrice) || 0;
         const { discount, net } = calculateItemTotals(item);
         const descText = String(item.description || '').trim();
+        const descSubline = descText
+          ? `<div class="text-[9.5px] leading-[1.35] text-[#6b7280] mt-0.5 whitespace-pre-line">${escapeHtml(descText)}</div>`
+          : '';
+        const discountSubline = discount > 0
+          ? `<div class="text-[9px] text-[#6b7280] mt-0.5">${escapeHtml(tDoc.docDiscount)}: -${escapeHtml(sym)} ${formatMoney(discount)}</div>`
+          : '';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 pr-3 font-medium text-[#18181b] break-words">${escapeHtml(item.name)}${descSubline}${discountSubline}</td>
+          <td class="py-2.5 px-2 text-[#4b5563] tabular-nums">${escapeHtml(qty)}</td>
+          <td class="py-2.5 px-2 text-right text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(unitPrice)}</td>
+          <td class="py-2.5 pl-2 text-right font-medium text-[#18181b] tabular-nums whitespace-nowrap">${escapeHtml(sym)} ${formatMoney(net)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const { globalDiscount, vatRate, vatAmount, totalAmount } = calculateTotals();
+      const discountRow = document.getElementById('docDiscountRow');
+      if (discountRow) {
+        if (globalDiscount > 0) {
+          discountRow.classList.remove('hidden');
+          const gLabel = state.globalDiscountType === 'percent'
+            ? `${tDoc.docDiscount} (${Number(state.globalDiscountValue) || 0}%)`
+            : tDoc.docDiscount;
+          document.getElementById('docDiscountLabel').textContent = gLabel;
+          document.getElementById('docDiscountValue').textContent = `- ${sym} ${formatMoney(globalDiscount)}`;
+        } else {
+          discountRow.classList.add('hidden');
+        }
+      }
+
+      const formattedRate = Number.isInteger(vatRate) ? vatRate : vatRate.toFixed(1);
+      document.getElementById('docVatLabel').textContent = `${tDoc.docVat} (${formattedRate}%)`;
+      document.getElementById('docVatValue').textContent = `${sym} ${formatMoney(vatAmount)}`;
+      document.getElementById('docAmountValue').textContent = `${code}${sym} ${formatMoney(totalAmount)}`;
+
+      const mpBlock = document.getElementById('docMobilePayBlock');
+      const mpDivider = document.getElementById('docPaymentDivider');
+      const mpControls = document.getElementById('mobilePayControls');
+
+      if (state.mobilePayEnabled) {
+        mpBlock.classList.remove('hidden');
+        mpDivider.classList.remove('hidden');
+        mpControls.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        mpBlock.classList.add('hidden');
+        mpDivider.classList.add('hidden');
+        mpControls.classList.add('opacity-50', 'pointer-events-none');
+      }
+
+      document.getElementById('docMpTitle').textContent = state.mpTitle || 'MobilPay';
+      document.getElementById('docMpPhone').textContent = state.mpPhone || '';
+
+      const qrBox = document.getElementById('docQrBox');
+      const qrImg = document.getElementById('docQrImg');
+      const btnResetQr = document.getElementById('btnResetQr');
+
+      if (state.qrDataUrl) {
+        qrBox.classList.remove('bg-[#ff0000]');
+        qrBox.classList.add('bg-white', 'border', 'border-zinc-200');
+        qrImg.src = state.qrDataUrl;
+        qrImg.classList.remove('hidden');
+        btnResetQr.classList.remove('hidden');
+      } else {
+        qrBox.classList.add('bg-[#ff0000]');
+        qrBox.classList.remove('bg-white', 'border', 'border-zinc-200');
+        qrImg.src = '';
+        qrImg.classList.add('hidden');
+        btnResetQr.classList.add('hidden');
+      }
+
+      document.getElementById('docBankValue').textContent = state.bank.name;
+      document.getElementById('docRecipientValue').textContent = state.bank.recipient;
+      document.getElementById('docIbanValue').textContent = state.bank.iban;
+      document.getElementById('docBicValue').textContent = state.bank.bic;
+
+      document.getElementById('docNoteText').textContent = state.note;
+      document.getElementById('docFooterCompany').textContent = state.footer.company;
+      document.getElementById('docFooterPhone').textContent = state.footer.phone;
+      document.getElementById('docFooterEmail').textContent = state.footer.email;
+
+      updateInvoicePreviewScale();
+    }
+
+    // Чтение загруженного файла изображения (PNG, SVG, JPEG) через FileReader
+    function handleImageUpload(file, onSuccess) {
+      const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+      if (!file) return;
+
+      const allowedTypes = ['image/png', 'image/svg+xml', 'image/jpeg'];
+      const allowedExt = /\.(png|svg|jpe?g)$/i;
+
+      if (!allowedTypes.includes(file.type) && !allowedExt.test(file.name)) {
+        showToast(tUi.toastFileError, true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (typeof event.target?.result === 'string') {
+          onSuccess(event.target.result);
+        }
+      };
+      reader.onerror = () => {
+        showToast(tUi.toastFileError, true);
+      };
+      reader.readAsDataURL(file);
+    }
+
     // Экспорт инвойса в PNG файл (рендер чистого клона A4 1:1 с высоким разрешением)
     async function exportInvoiceToPng() {
       const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
@@ -2084,84 +2194,11 @@
         renderItemsEditor();
         renderInvoiceDocument();
         saveStateToStorage();
+
+        const tUi = TRANSLATIONS[state.uiLang] || TRANSLATIONS.en;
+        showToast(tUi.toastReset, false);
       });
 
-      const fieldBindings = [
-        ['inputLogoText', (v) => (state.logoText = v)],
-        ['inputInvoiceNumber', (v) => (state.invoiceNumber = v)],
-        ['inputIssueDate', (v) => (state.issueDate = v)],
-        ['inputDueDate', (v) => (state.dueDate = v)],
-        ['inputLateInterestRate', (v) => {
-          if (v === '') {
-            state.lateInterestRate = '';
-            return;
-          }
-          const num = Math.max(0, Math.min(100, parseFloat(v)));
-          state.lateInterestRate = Number.isFinite(num) ? num : '';
-        }],
-
-        ['inputBillToName', (v) => (state.billTo.name = v)],
-        ['inputBillToContactName', (v) => (state.billTo.contactName = v)],
-        ['inputBillToTax', (v) => (state.billTo.tax = v)],
-        ['inputBillToAddress', (v) => (state.billTo.address = v)],
-        ['inputBillToPhone', (v) => (state.billTo.phone = v)],
-        ['inputBillToEmail', (v) => (state.billTo.email = v)],
-        ['inputBillToWebsite', (v) => (state.billTo.website = v)],
-
-        ['inputFromName', (v) => (state.from.name = v)],
-        ['inputFromContactName', (v) => (state.from.contactName = v)],
-        ['inputFromTax', (v) => (state.from.tax = v)],
-        ['inputFromAddress', (v) => (state.from.address = v)],
-        ['inputFromPhone', (v) => (state.from.phone = v)],
-        ['inputFromEmail', (v) => (state.from.email = v)],
-        ['inputFromWebsite', (v) => (state.from.website = v)],
-
-        ['inputCurrencySymbol', (v) => (state.currencySymbol = v)],
-        ['inputCurrencyCode', (v) => (state.currencyCode = v)],
-        ['inputVatRate', (v) => (state.vatRate = v === '' ? 0 : parseFloat(v))],
-        ['selectGlobalDiscountType', (v) => (state.globalDiscountType = v)],
-        ['inputGlobalDiscountValue', (v) => (state.globalDiscountValue = v === '' ? 0 : Math.max(0, parseFloat(v)))],
-
-        ['inputMpTitle', (v) => (state.mpTitle = v)],
-        ['inputMpPhone', (v) => (state.mpPhone = v)],
-
-        ['inputBankName', (v) => (state.bank.name = v)],
-        ['inputRecipient', (v) => (state.bank.recipient = v)],
-        ['inputIban', (v) => (state.bank.iban = v)],
-        ['inputBic', (v) => (state.bank.bic = v)],
-
-        ['inputNote', (v) => (state.note = v)],
-        ['inputFooterCompany', (v) => (state.footer.company = v)],
-        ['inputFooterPhone', (v) => (state.footer.phone = v)],
-        ['inputFooterEmail', (v) => (state.footer.email = v)]
-      ];
-
-      fieldBindings.forEach(([elementId, updater]) => {
-        const el = document.getElementById(elementId);
-        if (!el) return;
-        const handler = (e) => {
-          updater(e.target.value);
-          renderInvoiceDocument();
-          saveStateToStorage();
-        };
-        el.addEventListener('input', handler);
-        el.addEventListener('change', handler);
-      });
-
-      bindClick('btnReset', () => {
-        const currentUiLang = state.uiLang;
-        const currentInvoiceLang = state.invoiceLang;
-        const currentTab = state.activeTab;
-
-        state = createDefaultState(currentUiLang);
-        state.uiLang = currentUiLang;
-        state.invoiceLang = currentInvoiceLang;
-        state.activeTab = currentTab;
-
-        syncInputsFromState();
-        setActiveTab(state.activeTab);
-        applyInterfaceLanguage();
-        applyInvoiceDocumentLanguage();
       bindClick('btnDownloadPng', () => {
         Promise.resolve()
           .then(() => exportInvoiceToPng())
